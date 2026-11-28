@@ -1,5 +1,7 @@
 # Mushihimesama for PlayStation Vita
 
+<img width="3072" height="4096" alt="IMG_20261127_235545" src="https://github.com/user-attachments/assets/74d1b731-3e44-400a-89bd-ed754c4ee6ee" />
+
 An unofficial PlayStation Vita port of iOS **Mushihimesama** (Bug Princess, CAVE, 2011, version 1.0.8).
 
 The port runs the original iOS game code on the Vita through a custom loader that recreates the parts of iOS the game needs. It runs at 60 FPS on a stock Vita, without overclocking or plugins. You can play in landscape (YOKO) with physical buttons and side wallpapers, or in portrait (TATE) with the touch screen, just like on the iPhone. It also includes a controls menu styled after the PC version and a LiveArea manual.
@@ -7,6 +9,12 @@ The port runs the original iOS game code on the Vita through a custom loader tha
 > This project contains **no game files**. You need your own copy of the iOS game.
 
 ## Features
+
+<p align="center">
+  <img width="255" alt="shot_007" src="https://github.com/user-attachments/assets/71dd7dae-963f-474e-a230-92197f75fb83" />
+  <img width="255" alt="shot_001" src="https://github.com/user-attachments/assets/29d8f895-cc47-4c03-8c4f-0fefeb6cf019" />
+  <img width="255" alt="shot_012" src="https://github.com/user-attachments/assets/e1f06f88-c481-47ae-a445-0c0900302d84" />
+</p>
 
 - **Full game:** Original, Maniac and Ultra, in All Stages and Score Attack, with every stage, boss and the epilogue.
 - **60 FPS** at the Vita's default clock speeds (333 MHz CPU / 166 MHz GPU).
@@ -26,6 +34,12 @@ The port runs the original iOS game code on the Vita through a custom loader tha
 - **Screenshots:** **L + R + SELECT** saves a PNG to `ux0:data/mushihimesama/shots/`.
 
 ## Controls
+
+<p align="center">
+  <img width="255" alt="shot_010" src="https://github.com/user-attachments/assets/ddc64772-274b-4da2-9c3d-b1deb7fcc4b2" />
+  <img width="255" alt="shot_009" src="https://github.com/user-attachments/assets/3066d433-5364-48c9-932b-5da2a0e54f56" />
+  <img width="255" alt="shot_011" src="https://github.com/user-attachments/assets/eab3ccdb-4324-40c6-bf80-f46911723c20" />
+</p>
 
 Default buttons. All of them except START and SELECT can be changed in the controls menu.
 
@@ -60,6 +74,12 @@ Default buttons. All of them except START and SELECT can be changed in the contr
 
 ## Requirements
 
+<p align="center">
+  <img width="255" alt="shot_012" src="https://github.com/user-attachments/assets/911785e0-f07b-4e2d-9f3c-a701859b85bb" />
+  <img width="255" alt="shot_008" src="https://github.com/user-attachments/assets/6945bf06-81b6-41e8-beb2-845b57a8d16a" />
+  <img width="255" alt="shot_013" src="https://github.com/user-attachments/assets/d7f07562-a637-483b-917a-02da1a5ca7e3" />
+</p>
+
 - A PlayStation Vita with HENkaku / h-encore / Ensō. Tested on PCH-2000 and PCH-1000, both on firmware 3.60 with Ensō.
 - **kubridge v0.3.1 Hotfix** installed (`ur0:tai/kubridge.skprx` listed under `*KERNEL` in `ur0:tai/config.txt`).
 - **libshacccg.suprx** extracted to `ur0:data/` (required by vitaGL).
@@ -68,6 +88,12 @@ Default buttons. All of them except START and SELECT can be changed in the contr
   - The port checks this on first launch and tells you if your copy is encrypted or a different version.
 
 ## Installation
+
+<p align="center">
+  <img width="255" alt="IMG_20261128_000125" src="https://github.com/user-attachments/assets/91e227ba-b5da-47e9-8658-a1af50051a42" />
+  <img width="255" alt="IMG_20261128_000441" src="https://github.com/user-attachments/assets/7bb6285c-d4a3-4ff4-ac20-2b9249a36919" />
+  <img width="255" alt="IMG_20261128_000222" src="https://github.com/user-attachments/assets/3e0308d9-a7dd-48af-845b-f27e5f8ee5cc" />
+</p>
 
 No PC tools are needed: the port prepares the game files by itself on the first launch.
 
@@ -104,6 +130,14 @@ The bezels are included in the VPK. To use your own artwork, place a PNG with th
 - `bezel_vertical.png`: TATE. 544×960 (portrait). Only the top and bottom 72 px are shown.
 
 ## How the port works
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=Kl7_U-iWAEY">
+    <img width="640" alt="Watch Gameplay Video on YouTube" src="https://github.com/user-attachments/assets/778c7d1b-1a0e-4b13-8733-16afd05abbb2" />
+  </a>
+  <br>
+  <em>Click the image above to watch 60 FPS gameplay on YouTube</em>
+</p>
 
 Mushihimesama for iOS is an ARMv7 program written in Objective-C, using OpenGL ES 1.1, OpenAL, AudioUnit and UIKit. The Vita has the same CPU architecture (32-bit ARMv7), so the original machine code runs natively. The port rebuilds the environment around it.
 
