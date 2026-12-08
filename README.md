@@ -4,7 +4,7 @@
 
 An unofficial PlayStation Vita port of iOS **Mushihimesama** (Bug Princess, CAVE, 2011, version 1.0.8).
 
-The port runs the original iOS game code on the Vita through a custom loader that recreates the parts of iOS the game needs. It runs at 60 FPS on a stock Vita, without overclocking or plugins. You can play in landscape (YOKO) with physical buttons and side wallpapers, or in portrait (TATE) with the touch screen, just like on the iPhone. It also includes a controls menu styled after the PC version and a LiveArea manual.
+The port runs the original iOS game code on the Vita through a custom loader that recreates the parts of iOS the game needs. It runs at 60 FPS on a stock Vita, without overclocking or plugins. You can play in landscape (YOKO) with physical buttons and side wallpapers, or in portrait (TATE) with the touch screen, just like on the iPhone. It also includes an Options Menu styled after the PC version, separate highscores for every difficulty, mode and ship type, an optional Unlock All and a LiveArea manual.
 
 > This project contains **no game files**. You need your own copy of the iOS game.
 
@@ -16,21 +16,23 @@ The port runs the original iOS game code on the Vita through a custom loader tha
   <img width="255" alt="shot_012" src="https://github.com/user-attachments/assets/e1f06f88-c481-47ae-a445-0c0900302d84" />
 </p>
 
-- **Full game:** Original, Maniac and Ultra, in All Stages and Score Attack, with every stage, boss and the epilogue.
-- **60 FPS** at the Vita's default clock speeds (333 MHz CPU / 166 MHz GPU).
+- **Full Game:** Original, Maniac and Ultra, in All Stages and Score Attack, with every stage, boss and the epilogue.
+- **60 FPS** without overclocking: the CPU runs at 444 MHz during play and while loading, and at 333 MHz in the menus. 444 MHz is an official Vita clock speed: no plugins are needed. The GPU stays at its default 166 MHz.
 - **YOKO (landscape):**
   - Physical controls that move Reco at the arcade game's own speeds for each ship type.
   - The playfield is zoomed to fill the screen height for the whole run, including pause, Continue, Game Over and the epilogue.
   - 7 side wallpapers, switchable with **SELECT + R**, plus a menu bezel.
-- **TATE (portrait):** turn the Vita either way (**SELECT + L**) and play with the touch screen, with the whole game screen and its touch icons, as on the iPhone. A portrait bezel is shown above and below the game.
-- **Controls menu** (press **SELECT**), styled after the PC version's controller screen:
+- **TATE (Portrait):** turn the Vita either way (**SELECT + L**) and play with the touch screen, with the whole game screen and its touch icons, as on the iPhone. A portrait bezel is shown above and below the game.
+- **Options Menu** (press **SELECT**), styled after the PC version's controller screen:
   - Assign Shot, Bomb, Full Auto, Auto Shot and Rapid Shot to any of × ○ □ △ L R.
   - Set Rapid Shot's Trigger Time and Interval. This allows the **Super Shot** (hold Full Auto and Rapid Shot together).
+  - **UNLOCK ALL:** every mode and stage open and the highest credit level, after restarting the game. Your save is never changed: turning it OFF gives your real progress back.
+  - **HIGHSCORES:** the best All Stages score of each difficulty, mode and ship type, with where the game ended (Stage n, Sn Boss, S5 Boss1, S5 Boss2 or ALL) and the date. **L / R** change the difficulty, **Left / Right** the mode, **△** resets.
+- **Separate Highscores:** the game itself keeps one record per mode. The port keeps one per difficulty, mode, ship type (chosen at the start of the game) and course (All Stages or each Score Attack stage), and the game's own Course Select screen shows the record of the combination you chose.
 - **Touch screen always works.** In YOKO, the on-screen touch icons hide while you use the buttons and come back when you touch the screen.
 - **Menus with buttons:** an on-screen pointer, moved with the stick or d-pad, plus shortcuts for Pause, Continue and Quit.
 - **Bluetooth controllers** through plugins (see below).
-- **LiveArea manual:** 9 pages covering controls, ship types, items, modes and scoring.
-- **Faster loading:** the CPU runs at 444 MHz only while the game loads. This is an official Vita clock speed.
+- **LiveArea Manual:** 9 pages covering controls, ship types, items, modes and scoring.
 - **Screenshots:** **L + R + SELECT** saves a PNG to `ux0:data/mushihimesama/shots/`.
 
 ## Controls
@@ -41,7 +43,7 @@ The port runs the original iOS game code on the Vita through a custom loader tha
   <img width="255" alt="shot_011" src="https://github.com/user-attachments/assets/eab3ccdb-4324-40c6-bf80-f46911723c20" />
 </p>
 
-Default buttons. All of them except START and SELECT can be changed in the controls menu.
+Default buttons. All of them except START and SELECT can be changed in the Options Menu.
 
 | Button | In play |
 |---|---|
@@ -52,7 +54,7 @@ Default buttons. All of them except START and SELECT can be changed in the contr
 | △ | Auto Shot on / off (the iOS automatic fire) |
 | R | Rapid Shot |
 | START | Pause |
-| SELECT | Controls menu (if you are playing, the game is paused first) |
+| SELECT | Options Menu (if you are playing, the game is paused first) |
 | SELECT + R | Next wallpaper (1–7, OFF), YOKO only |
 | SELECT + L | Screen: YOKO → TATE 1 → TATE 2 |
 | L + R + SELECT | Screenshot |
@@ -70,7 +72,7 @@ Default buttons. All of them except START and SELECT can be changed in the contr
   - The buttons keep working, and their directions are not turned with the screen, so a Bluetooth controller held upright works as expected.
 - **Auto Shot** starts **ON in TATE** (as on the iPhone) and **OFF in YOKO**. Changing the screen orientation also resets the Open / Close touch icon. This way, a laser left on by touch play never stays stuck after you switch to buttons.
 - **Rapid Shot** presses Shot for *Trigger Time* frames and releases it for *Interval* frames, over and over. The default (3 / 2) suits S-Power. For W-Power and M-Power, try 1 / 2 or 2 / 3.
-- Settings are saved in `ux0:data/mushihimesama/` (`controls.txt`, `orient.txt`, `bezel.txt`).
+- Settings are saved in `ux0:data/mushihimesama/` (`options.txt`, `orient.txt`, `bezel.txt`); the highscores in `records.dat`.
 
 ## Requirements
 
@@ -99,7 +101,7 @@ No PC tools are needed: the port prepares the game files by itself on the first 
 
 1. **Extract the IPA.** It is a ZIP file: rename it to `.zip` if needed and extract it. Inside, open `Payload/mushihime1AC.app/`.
 2. **Copy the game data.** Copy the whole contents of `mushihime1AC.app/` to `ux0:data/mushihimesama/app/` on your Vita (for example with VitaShell over USB or FTP).
-3. **Install the VPK.** Install `Mushihimesama_1.0.vpk` with VitaShell.
+3. **Install the VPK.** Install `Mushihimesama_1.01.vpk` with VitaShell.
 4. **Launch** Mushihimesama from the LiveArea. On the first launch the port converts the game executable into `game.bin`. This takes a few seconds and only happens once.
 
 The final layout on your memory card should be:
@@ -109,11 +111,20 @@ ux0:data/mushihimesama/
 ├── app/              (contents of mushihime1AC.app, copied by you)
 ├── game.bin          (created on the first launch)
 ├── Documents/        (save data, created automatically)
-├── controls.txt      (created automatically)
+├── options.txt       (created automatically)
+├── records.dat       (highscores, created automatically)
 └── log.txt           (created automatically)
 ```
 
 If something goes wrong, the error is shown on screen and saved in `ux0:data/mushihimesama/log.txt`.
+
+## Updating from 1.0
+
+<img width="960" height="544" alt="shot_002" src="https://github.com/user-attachments/assets/b9db8d41-76e4-4b94-ae46-305dac81f5f5" />
+
+Install `Mushihimesama_1.01.vpk` over 1.0 with VitaShell. Your save, game files and settings are kept: `controls.txt` is converted to `options.txt` automatically on the first launch.
+
+The highscores of 1.0 are not lost (they stay in your save and come back if you reinstall 1.0), but they are not shown in 1.01: the original game did not record the difficulty or ship type of each score, so the new tables start empty.
 
 ## Bluetooth controllers
 
@@ -149,7 +160,7 @@ Mushihimesama for iOS is an ARMv7 program written in Objective-C, using OpenGL E
 - **Graphics.**
   - The game's OpenGL ES 1.1 calls go through **vitaGL**.
   - The game draws its 320×480 screen at native resolution into an offscreen buffer. The port scales it once to the Vita screen: zoomed in YOKO, rotated in TATE.
-  - The bezels, the pointer and the controls menu are composed around and over it.
+  - The bezels, the pointer and the options menu are composed around and over it.
 - **Physical controls.** The game was made for touch only. The port feeds the buttons into the game's own input functions, as the arcade A / B / C buttons, and moves Reco with the arcade speed of the current ship. This includes focused fire with the laser and the arcade acceleration.
 - **Audio.**
   - The music streams through a reimplemented AudioUnit.
