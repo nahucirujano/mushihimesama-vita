@@ -1,5 +1,6 @@
 // Minimal UIKit / QuartzCore / EAGL / main loop for the game.
 #include <stdio.h>
+#include <psp2/power.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
@@ -426,19 +427,33 @@ void runloop_run(void) {
       if (t0 - last > 5000000) {
         { void gfx_lock_report(void), files_read_report(void); if (last) { gfx_lock_report(); files_read_report(); } }
         if (last) {
-          extern uint64_t g_t_mainloop, g_t_compose, g_t_swap;
+          extern uint64_t g_t_mainloop, g_t_compose, g_t_swap, g_t_isleep; extern uint32_t g_n_islow;
           double av = acc / 1000.0 / n, lg = g_t_mainloop / 1000.0 / n, cp = g_t_compose / 1000.0 / n, sw = g_t_swap / 1000.0 / n;
           double other = av - lg - cp - sw; if (other < 0) other = 0;
+          // build 21: the game's own slowdown (its sleep inside MainLoop, mushi.c) is taken out of "logic"
+          double is = g_t_isleep / 1000.0 / n; if (is > lg) is = lg; lg -= is;
+          // the port's own time without the intended slowdown: if that fits the budget, the slow frames are the game's choice
+          int intended = av > 16.9 && is > 0 && av - is <= 16.9;
           // swap includes the wait for the GPU and vblank: a large "swap" with little logic = GPU-bound
           extern const char *g_frame_bound;
-          const char *tag = av <= 16.9 ? "[OK]" : (sw > lg && sw > other) ? "[GPU-bound]" : "[CPU-bound]";
-          const char *why = av <= 16.9 ? "" : (sw > lg && sw > other) ? " [GPU-bound: waiting for the GPU at swap]"
+          const char *tag = av <= 16.9 ? "[OK]" : intended ? "[not bound: intended slowdown]" : (sw > lg && sw > other) ? "[GPU-bound]" : "[CPU-bound]";
+          const char *why = av <= 16.9 || intended ? "" : (sw > lg && sw > other) ? " [GPU-bound: waiting for the GPU at swap]"
                            : lg >= other ? " [CPU-bound: game logic on the main thread, one core doing the work]"
                            : " [CPU-bound: drawing calls on the main thread (GL submission through vitaGL)]";
-          dslog("%s frame: %.2f ms avg, max %.2f ms (budget 16.7) = logic %.2f + drawing %.2f + compose %.2f + swap %.2f%s",
-                tag, av, mx / 1000.0, lg, other, cp, sw, why);
+          char slow[96] = "";
+          if (g_n_islow) snprintf(slow, sizeof slow, " + intended slowdown %.2f (%u frames slowed by the game)", is, (unsigned)g_n_islow);
+          // build 22: FPS of this same window and the CPU clock (the separate FPS line used the tag of the previous window)
+          double fps = t0 > last ? n * 1e6 / (double)(t0 - last) : 0; int cpu = scePowerGetArmClockFrequency();
+          dslog("%s %.1f FPS at %d MHz, frame: %.2f ms avg, max %.2f ms (budget 16.7) = logic %.2f + drawing %.2f + compose %.2f + swap %.2f%s%s",
+                tag, fps, cpu, av, mx / 1000.0, lg, other, cp, sw, slow, why);
           if (av > 16.9) g_frame_bound = tag;
-          g_t_mainloop = g_t_compose = g_t_swap = 0;
+          { extern volatile uint32_t g_rc_calls, g_rc_mis, g_rc_game, g_rc_nocopy; static uint32_t c0, m0, g0, k0;
+            uint32_t c = g_rc_calls, m = g_rc_mis, g = g_rc_game, k = g_rc_nocopy;
+            dslogv("call bridge (per frame): %.0f calls; with the iOS 4-byte stack: %.0f copied (96 bytes), %.0f into game code "
+                  "directly, %.0f register-only aligned without copy", (c - c0) / (double)n, (m - m0) / (double)n,
+                  (g - g0) / (double)n, (k - k0) / (double)n);
+            c0 = c; m0 = m; g0 = g; k0 = k; }
+          g_t_mainloop = g_t_compose = g_t_swap = 0; g_t_isleep = 0; g_n_islow = 0;
         }
         acc = mx = n = 0; last = t0;
       }

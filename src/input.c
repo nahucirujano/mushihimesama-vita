@@ -108,7 +108,7 @@ void input_poll_touch(void) {
   }
   { extern int ov_is_open(void); extern void ov_touch(float, float), gfx_screen_to_panel(float, float, float *, float *);
     static int was_down;
-    if (ov_is_open()) {   // the controls menu takes the touches; nothing reaches the game
+    if (ov_is_open()) {   // the Options Menu takes the touches; nothing reaches the game
       if (td.reportNum > 0 && !was_down) { float px, py; gfx_screen_to_panel(td.report[0].x / 2.0f, td.report[0].y / 2.0f, &px, &py); ov_touch(px, py); }
       was_down = td.reportNum > 0; nrep = 0;
     } else was_down = 0; }
@@ -231,9 +231,9 @@ void input_poll_buttons(void) {
   }
   uint32_t prev = g_buttons; g_buttons = pad.buttons;
   extern void pad_update(uint32_t, int, int); extern int pad_can_pause(void);
-  { uint32_t sc = SCE_CTRL_LTRIGGER | SCE_CTRL_RTRIGGER | SCE_CTRL_SELECT;   // screenshot, also with the controls menu open
+  { uint32_t sc = SCE_CTRL_LTRIGGER | SCE_CTRL_RTRIGGER | SCE_CTRL_SELECT;   // screenshot, also with the Options Menu open
     if ((g_buttons & sc) == sc && (prev & sc) != sc) g_shot_requested = 1; }
-  // ---- controls menu: SELECT pressed and released alone opens it (SELECT combos keep working) ----
+  // ---- Options Menu: SELECT pressed and released alone opens it (SELECT combos keep working) ----
   extern int ov_is_open(void), ov_buttons(uint32_t, uint32_t); extern void ov_open(void);
   { uint32_t pr = g_buttons & ~prev; static int clean;
     if (pr & SCE_CTRL_SELECT) clean = !(g_buttons & ~SCE_CTRL_SELECT);

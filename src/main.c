@@ -14,6 +14,7 @@ int convert_game(const char *src, const char *dst, char *err, int errlen);
 int _newlib_heap_size_user = 160 * 1024 * 1024;   // heap for the game (iPhone 4: 512 MB in total; packOnMemory.dat alone is 85 MiB)
 
 static void on_exception(KuKernelExceptionContext *c) {
+  { extern volatile int g_crashed; g_crashed = 1; }
   static const char *tipo[] = {"data abort", "prefetch abort", "undefined instruction"};
   int in_game = c->pc >= g_base && c->pc < g_base + g_vmsize;
   SceKernelThreadInfo ti = {sizeof(ti)};
@@ -63,7 +64,7 @@ int main(void) {
   dslog_init();
   if (mig == 1) dslog("data folder renamed: ux0:data/mushihime -> " GAME_DIR);
   else if (mig < 0) dslog("[warning] could not rename ux0:data/mushihime to " GAME_DIR "; copy the files by hand");
-  dslog(GAME_TITLE " Vita 1.00. Build " __DATE__ " " __TIME__);
+  dslog(GAME_TITLE " Vita 1.01. Build " __DATE__ " " __TIME__);
   KuKernelExceptionHandlerOpt opt = {sizeof(opt)};
   for (int t = 0; t < 3; t++) kuKernelRegisterExceptionHandler(t, on_exception, NULL, &opt);
 

@@ -25,7 +25,9 @@ static float g_skip_r[4], g_skip_dx; static unsigned g_skip_frame, g_frame_no = 
 // frames (>60 ms) or when a large texture is uploaded, and goes back to the base speed 0.5 s later.
 // If the base speed is already >=444 (user overclock), nothing is changed.
 #include <psp2/power.h>
-static volatile uint64_t g_boost_until;
+static volatile uint64_t g_boost_until; static int g_cpu_play;
+static volatile int g_clock_reapply;   // set after the Vita wakes up: the clock thread sets the speed again
+void gfx_clock_reapply(void) { g_clock_reapply = 1; }
 void gfx_boost_hint(void) { g_boost_until = sceKernelGetProcessTimeWide() + 500000; }
 static int clock_thread(SceSize n, void *p) {
   int base = scePowerGetArmClockFrequency();
@@ -37,11 +39,19 @@ static int clock_thread(SceSize n, void *p) {
     uint64_t now = sceKernelGetProcessTimeWide();
     if (g_frame_no != last) { last = g_frame_no; last_t = now; }
     else if (now - last_t > 60000 && now - last_t < 6000000) g_boost_until = now + 500000;   // main thread stalled (loading)
-    int want = now < g_boost_until;
+    // Build 22: also 444 MHz during gameplay (as Futari). Build 21 at 333 MHz: drawing 11-12 ms in busy scenes
+    // (45-48 FPS windows that were not the game's own slowdown).
+    // build 23: for the whole run (deaths, stage results, pause included). Build 22 used "player updating", which
+    // dropped to 333 MHz for ~1 s at every death.
+    extern int pad_run_active(void);
+    int play = pad_run_active();
+    if (play != g_cpu_play) { g_cpu_play = play; dslog("CPU: %d MHz (%s)", play ? 444 : base, play ? "run" : "menus"); }
+    int want = now < g_boost_until || play;
+    if (g_clock_reapply) { g_clock_reapply = 0; boosted = !want; }   // (build 25: after sleep)
     if (want != boosted) {
       int r = scePowerSetArmClockFrequency(want ? 444 : base); boosted = want;
       if (want) b0 = now;
-      else dslogv("[CPU-bound] load boost: CPU at 444 MHz for %.0f ms, back to %d MHz (%08x) [CPU-bound: game decompressor on the loader thread]",
+      else if (!g_cpu_play) dslogv("[CPU-bound] load boost: CPU at 444 MHz for %.0f ms, back to %d MHz (%08x) [CPU-bound: game decompressor on the loader thread]",
                  (now - b0) / 1000.0, base, r);
     }
   }
@@ -631,7 +641,9 @@ static void toast_draw(void) {
   glVertexPointer(2, GL_FLOAT, 0, v); glTexCoordPointer(2, GL_FLOAT, 0, t); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
   glColor4f(1, 1, 1, 1); glEnable(GL_SCISSOR_TEST);
 }
-// ---- controls menu (overlay.c draws the panel into an RGBA image; shown centred, upright in YOKO and TATE) ----
+// ---- Options Menu (overlay.c draws the panel into an RGBA image; shown centred, upright in YOKO and TATE) ----
+// panel scale in TATE (portrait 544 px wide): the Highscores screen (900 px) is reduced to fit, the menu is not
+static float ov_tate_scale(int w, int h) { float k = fminf(530.0f / w, 940.0f / h); return k < 1 ? k : 1; }
 static void overlay_draw(void) {
   extern const uint8_t *ov_pixels(int *, int *, int *);
   static GLuint tex; int w, h, dirty; const uint8_t *px = ov_pixels(&w, &h, &dirty);
@@ -644,19 +656,20 @@ static void overlay_draw(void) {
   float v[8], t[8] = {0, 0, 1, 0, 0, 1, 1, 1};
   if (!g_orient) { float x0 = (960 - w) / 2.0f, y0 = (544 - h) / 2.0f;
     v[0] = x0; v[1] = y0; v[2] = x0 + w; v[3] = y0; v[4] = x0; v[5] = y0 + h; v[6] = x0 + w; v[7] = y0 + h; }
-  else { float px0 = (544 - w) / 2.0f, py0 = (960 - h) / 2.0f;
-    portrait_to_screen(px0, py0, &v[0], &v[1]); portrait_to_screen(px0 + w, py0, &v[2], &v[3]);
-    portrait_to_screen(px0, py0 + h, &v[4], &v[5]); portrait_to_screen(px0 + w, py0 + h, &v[6], &v[7]); }
+  else { float k = ov_tate_scale(w, h), sw = w * k, sh = h * k, px0 = (544 - sw) / 2.0f, py0 = (960 - sh) / 2.0f;   // (Highscores: 900 px wide, scaled down)
+    portrait_to_screen(px0, py0, &v[0], &v[1]); portrait_to_screen(px0 + sw, py0, &v[2], &v[3]);
+    portrait_to_screen(px0, py0 + sh, &v[4], &v[5]); portrait_to_screen(px0 + sw, py0 + sh, &v[6], &v[7]); }
   compose_begin(); glDisable(GL_SCISSOR_TEST); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glColor4f(1, 1, 1, 1);
   glVertexPointer(2, GL_FLOAT, 0, v); glTexCoordPointer(2, GL_FLOAT, 0, t); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
   glEnable(GL_SCISSOR_TEST);
 }
 // Vita screen point -> controls panel point (for touches on the menu)
 void gfx_screen_to_panel(float X, float Y, float *px, float *py) {
-  int w = 520, h = 440;
+  int w, h; extern void ov_size(int *, int *); ov_size(&w, &h);   // panel size (overlay.c)
   if (!g_orient) { *px = X - (960 - w) / 2.0f; *py = Y - (544 - h) / 2.0f; return; }
   float qx, qy; if (g_orient == 1) { qx = 544 - Y; qy = X; } else { qx = Y; qy = 960 - X; }
-  *px = qx - (544 - w) / 2.0f; *py = qy - (960 - h) / 2.0f;
+  float k = ov_tate_scale(w, h);
+  *px = (qx - (544 - w * k) / 2.0f) / k; *py = (qy - (960 - h * k) / 2.0f) / k;
 }
 static void compose_frame(void) {
   GLboolean blend = glIsEnabled(GL_BLEND), tex2d = glIsEnabled(GL_TEXTURE_2D), scis = glIsEnabled(GL_SCISSOR_TEST),
@@ -726,7 +739,7 @@ void gfx_present(void) {
   if (now - g_t0 >= 5000000) {
     float fps = g_frames * 1e6f / (now - g_t0);
     extern const char *g_frame_bound;   // tag of the latest frame-time breakdown (uikit.c)
-    if (DS_VERBOSE || fps < 58.0f) dslog("%s %.1f FPS (5 s average; details in the \"frame:\" lines)", fps < 58.0f ? g_frame_bound : "[OK]", fps);
+    if (DS_VERBOSE) dslog("%s %.1f FPS (5 s average; details in the \"frame:\" lines)", fps < 58.0f ? g_frame_bound : "[OK]", fps);
     g_frames = 0; g_t0 = now;
   }
 }

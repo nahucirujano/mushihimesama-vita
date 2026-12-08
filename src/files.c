@@ -218,12 +218,12 @@ IMPL static id Str_initWithData(id self, SEL s, Data *d, uint32_t enc) {
 }
 
 // ---------------- NSFileHandle ----------------
-typedef struct { Class_t *isa; SceUID fd; uint8_t *cbuf; uint32_t clen, cpos; char *path; } Handle;
+typedef struct { Class_t *isa; SceUID fd; uint8_t *cbuf; uint32_t clen, cpos; char *path; int64_t rpos; } Handle;
 IMPL static id Handle_forReading(Class_t *c, SEL s, id path) {
   note_file(nsstring_utf8(path));
   SceUID fd = sceIoOpen(nsstring_utf8(path), SCE_O_RDONLY, 0);
   if (fd < 0) { dslog("[warning] fileHandleForReadingAtPath: %s not found", nsstring_utf8(path)); return NULL; }
-  Handle *h = (Handle *)objc_alloc(c, 0); h->fd = fd; h->path = strdup(nsstring_utf8(path));
+  Handle *h = (Handle *)objc_alloc(c, 0); h->fd = fd; h->path = strdup(nsstring_utf8(path)); h->rpos = 0;
   h->cbuf = pf_take(h->path, &h->clen); h->cpos = 0;
   return objc_autorelease_((id)h);
 }
@@ -243,6 +243,17 @@ void files_note_delivered(void) {
   dslogv("%s background read: notification delivered %.1f ms after the read finished%s", ms > 50 ? "[CPU-bound]" : "[OK]", ms,
         ms > 50 ? " [CPU-bound: main-thread stall, run loop not draining]" : "");
 }
+// After the Vita sleeps, a file opened before can stop working on some memory card setups (Reddit user, both games
+// frozen after resume; storagemgr / SD2Vita in their plugin list; the user's own Fat with the same build resumes
+// fine). A failed read or seek reopens the file by its path at the same position and tries once more (build 25).
+static int handle_reopen(Handle *h, int64_t pos, int err) {
+  if (!h->path) return 0;
+  SceUID fd = sceIoOpen(h->path, SCE_O_RDONLY, 0);
+  dslog("[warning] file handle: %s failed (%#x), reopened at %lld -> %s", h->path, err, (long long)pos, fd >= 0 ? "OK" : "still failing");
+  if (fd < 0) return 0;
+  if (h->fd >= 0) sceIoClose(h->fd);
+  h->fd = fd; sceIoLseek(fd, pos, SCE_SEEK_SET); return 1;
+}
 static id handle_read(Handle *h, uint32_t n) {
   if (h->cbuf) {   // read-ahead file: served from memory
     uint32_t left = h->clen - h->cpos; if (n > left) n = left;
@@ -256,7 +267,11 @@ static id handle_read(Handle *h, uint32_t n) {
   if (n == 0xffffffff) { uint32_t cur = sceIoLseek(h->fd, 0, SCE_SEEK_CUR); n = sceIoLseek(h->fd, 0, SCE_SEEK_END) - cur; sceIoLseek(h->fd, cur, SCE_SEEK_SET); }
   Data *d = data_new(C_Data, NULL, n);
   uint64_t t0 = sceKernelGetProcessTimeWide();
-  int r = sceIoRead(h->fd, d->bytes, n); d->len = r > 0 ? r : 0;
+  int64_t pos = sceIoLseek(h->fd, 0, SCE_SEEK_CUR);
+  int r = sceIoRead(h->fd, d->bytes, n);
+  if ((r < 0 || pos < 0) && handle_reopen(h, pos < 0 ? h->rpos : pos, r < 0 ? r : (int)pos)) r = sceIoRead(h->fd, d->bytes, n);
+  d->len = r > 0 ? r : 0;
+  h->rpos = (pos < 0 ? h->rpos : pos) + d->len;
   uint64_t dt = sceKernelGetProcessTimeWide() - t0;
   g_hr_calls++; g_hr_bytes += d->len; g_hr_us += dt;
   if (d->len >= 256 * 1024 && h->path) pf_start_next(h->path);
@@ -265,7 +280,10 @@ static id handle_read(Handle *h, uint32_t n) {
 }
 IMPL static id Handle_readToEnd(Handle *h, SEL s) { return objc_autorelease_(handle_read(h, 0xffffffff)); }
 IMPL static id Handle_readLen(Handle *h, SEL s, uint32_t n) { return objc_autorelease_(handle_read(h, n)); }
-IMPL static void Handle_seek(Handle *h, SEL s, uint64_t off) { sceIoLseek(h->fd, off, SCE_SEEK_SET); h->cpos = off < h->clen ? off : h->clen; }
+IMPL static void Handle_seek(Handle *h, SEL s, uint64_t off) {
+  int64_t r = sceIoLseek(h->fd, off, SCE_SEEK_SET); if (r < 0) handle_reopen(h, off, (int)r);
+  h->rpos = off; h->cpos = off < h->clen ? off : h->clen;
+}
 IMPL static void Handle_close(Handle *h, SEL s) { if (h->fd >= 0) sceIoClose(h->fd); h->fd = -1; free(h->cbuf); h->cbuf = NULL; }
 IMPL static void Handle_dealloc(Handle *h, SEL s) { if (h->fd >= 0) sceIoClose(h->fd); free(h->cbuf); free(h->path); objc_free_object((id)h); }
 static id g_note_read_done, g_note_data_item;

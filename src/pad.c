@@ -34,6 +34,7 @@ static uint8_t *g_oc_obj; static uint16_t g_oc_default; static int g_oc_valid;
 int pad_run_active(void);   // Rapid Shot button held (settings in overlay.c)
 static int g_autoshot; void pad_set_autoshot(int on);   // drag added this frame (reused by the second reader at 0x3ee78)
 int pad_in_play(void) { return g_frame - g_play_tick < 4; }
+char pad_ship(void) { return g_ship_shot_speed == 50 ? 'S' : g_ship_shot_speed == 42 ? 'M' : g_ship_shot_speed == 34 ? 'W' : '?'; }
 // Game state read from 1.0.8's own globals (see the pause handling in +[GameMain MainLoop] at 0x28324):
 //  - pause flag: int behind the pointer slot 0x118028 (0 = running, 1 = paused; written by 0x2a38c / 0x2a3ec)
 //  - touch-button layout: byte at 0x471970 (set by 0x29abc). Build 8 log: 2 = title and menus, 4 = a run (stage
@@ -128,7 +129,7 @@ void pad_update(uint32_t buttons, int lx, int ly) {
     dslogv("controls: direction %+d,%+d (%s, stick %d,%d)", dx, dy, src == 1 ? "d-pad" : src == 2 ? "stick" : "released", lx, ly); } }
   g_dirx = dx; g_diry = dy;
   uint32_t h = 0;
-  // Buttons from the controls menu (overlay.c, controls.txt). Defaults: x Shot, o Bomb, [] Full Auto, /\ Auto Shot, R Rapid.
+  // Buttons from the Options Menu (overlay.c, options.txt). Defaults: x Shot, o Bomb, [] Full Auto, /\ Auto Shot, R Rapid.
   extern uint32_t ov_btn(int); extern int ov_tt(void), ov_iv(void);
   if (buttons & ov_btn(0)) h |= 0x10;   // Shot (hold = laser)
   if (buttons & ov_btn(1)) h |= 0x20;   // Bomb
@@ -178,8 +179,48 @@ static int sens_scale(void) {   // the game's touch sensitivity divisor (same co
 }
 static int32_t drag_for(int dir, int other, int32_t speed) {
   if (!dir) return 0;
-  int64_t comp = (int64_t)speed * (other ? 2896 : 4096) * dir;   // 16.16 arcade units, as the arcade's sine table
-  return (int32_t)(comp * sens_scale() / 100);
+  int64_t t = (int64_t)speed * (other ? 2896 : 4096);   // wanted movement, 16.16 arcade units (the arcade's sine table)
+  // The game does "drag * 100 / divisor" with an integer division that truncates towards 0: the smallest drag whose
+  // result is exactly t is ceil(t * divisor / 100) (build 21; up to 1.0 it truncated, up to 1/65536 px short per frame).
+  int64_t d = (t * sens_scale() + 99) / 100;
+  return (int32_t)(dir < 0 ? -d : d);
+}
+// The game halves the drag (0x3cd74: "bl 0xd0c7c; cmp r0, #1; asrge") on a Retina iPhone or an iPad; 0xd0c7c caches
+// its device class at 0x206bcc (4 = not decided yet). Logged only.
+static int device_class(void) { return *(volatile int32_t *)G(0x206bcc); }
+// ---- measurements (build 21): screen crossings and the laser delay, compared with the PC version ----
+// PC videos (OBS, 60 fps): shot / laser speed S 3.08 / 1.64, M 2.64 / 1.44, W 2.13 / 1.18 px per frame, the same as
+// the iOS table at 0xfcf30 (S 50/26, M 42/22, W 34/18 in 1/16 px). Player x = state+8 (16.16, kept in 8..232).
+static void measure_crossing(uint8_t *state, int32_t speed) {
+  static int dir; static int32_t x0, lastx, spd0; static uint32_t ml0, upd, still, nlog;
+  extern volatile uint32_t g_mainloop_count;
+  int32_t x = *(int32_t *)(state + 8);   // position before this update moves it
+  if (dir && upd) { if (x == lastx) still++; else still = 0; }
+  int want = (g_dirx && !g_diry) ? g_dirx : 0;
+  if (dir && (want != dir || still >= 3)) {
+    uint32_t frames = g_mainloop_count - ml0; int32_t dist = x - x0; if (dist < 0) dist = -dist;
+    if (still >= 3) { upd -= still; frames -= still; }   // build 22: the frames already stopped at the border do not count
+    if (upd >= 10 && nlog < 200) { nlog++;
+      dslogv("measure: crossing %s, %s: %.2f px in %u game frames / %u player updates = %.3f px per update "
+            "(speed at start %d/16 = %.3f, ship %c)%s", dir > 0 ? "right" : "left",
+            *(int32_t *)(state + 0xcc) ? "laser" : "shot", dist / 65536.0, frames, upd, dist / 65536.0 / upd,
+            spd0, spd0 / 16.0, g_ship_shot_speed == 50 ? 'S' : g_ship_shot_speed == 42 ? 'M' : g_ship_shot_speed == 34 ? 'W' : '?',
+            still >= 3 ? " (stopped at the border)" : ""); }
+    dir = 0;
+  }
+  if (!dir && want && still < 3) { dir = want; x0 = x; ml0 = g_mainloop_count; upd = 0; still = 0; spd0 = speed; }
+  if (!want) still = 0;
+  if (dir) upd++;
+  lastx = x;
+}
+static void measure_laser(uint8_t *state) {   // player updates with Shot (A) held until the laser flag (+0xcc) is set
+  static uint32_t held_upd, nlog; static int was_laser;
+  int a = ((uint32_t)G32(0x20b760) | g_held) & 0x10, laser = *(int32_t *)(state + 0xcc) != 0;
+  if (a) held_upd++; else held_upd = 0;
+  if (laser && !was_laser && held_upd && nlog < 40) { nlog++;
+    dslogv("measure: laser started after %u player updates with Shot held (iOS code: 16; counter +0xd0 = %d)",
+          held_upd, *(int32_t *)(state + 0xd0)); }
+  was_laser = laser;
 }
 int32_t pad_dx_c(uint8_t *state, uint32_t lr) {
   int32_t v = G32(0x20b8a8);
@@ -198,7 +239,9 @@ int32_t pad_dx_c(uint8_t *state, uint32_t lr) {
       run_seen = run; }
     g_last_dx = drag_for(g_dirx, g_diry, speed); g_last_dy = -drag_for(g_diry, g_dirx, speed);   // the game's drag Y is inverted (build 7: up/down swapped)
     static int logged; if (!logged && (g_dirx || g_diry)) { logged = 1;
-      dslog("controls: physical movement active (arcade speed %d/16 px per frame, sensitivity %d)", speed, sens_scale()); }
+      dslog("controls: physical movement active (arcade speed %d/16 px per frame, sensitivity %d, device class %d: drag "
+            "halved by the game %s)", speed, sens_scale(), device_class(), device_class() >= 1 && device_class() <= 3 ? "possibly (check the crossings)" : "no"); }
+    measure_crossing(state, speed); measure_laser(state);
     return v + g_last_dx;
   }
   if (site == 0x3ee7d) return v + (pad_in_play() ? g_last_dx : 0);
@@ -257,11 +300,12 @@ void pad_patch_code(void) {   // called by the loader before the instruction cac
   static const uint8_t dx[16] = {0x46,0xf2,0x68,0x40,0xc0,0xf2,0x1f,0x00,0x78,0x44,0x00,0x68,0x70,0x47,0x00,0xbf};
   static const uint8_t dy[16] = {0x46,0xf2,0x5c,0x40,0xc0,0xf2,0x1f,0x00,0x78,0x44,0x00,0x68,0x70,0x47,0x00,0xbf};
   static const uint8_t pd[16] = {0x46,0xf2,0x00,0x31,0xc0,0xf2,0x1f,0x01,0x79,0x44,0x51,0xf8,0x20,0x00,0x70,0x47};
+  { void bugfix_patch_code(void); bugfix_patch_code(); }   // fixes for bugs of the game itself (mushi.c)
   int ok = hook(0x15434, pad_th_dx, dx, 16) + hook(0x15444, pad_th_dy, dy, 16) +
            hook(0x15454, pad_th_held, pd, 16) + hook(0x15464, pad_th_trig, pd, 16);
   sceIoRemove(AUTOSHOT_FILE);   // (builds 9-13 saved it; now always off at start)
   // off in YOKO, on in TATE (touch play, as on the iPhone); input_init has already read the orientation
   { extern int gfx_orient(void); g_autoshot = gfx_orient() ? 1 : 0;
     if (autoshot_write(g_autoshot)) dslog("auto shot: %s at start (Auto Shot button to change)", g_autoshot ? "on" : "off"); }
-  dslog("controls: %d of 4 input hooks installed (d-pad/stick move, x Shot, o Bomb, [] Full Auto, buttons from the controls menu)", ok);
+  dslog("controls: %d of 4 input hooks installed (d-pad/stick move, x Shot, o Bomb, [] Full Auto, buttons from the Options Menu)", ok);
 }

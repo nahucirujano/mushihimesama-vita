@@ -13,6 +13,10 @@ void dslog_init(void);
 void dslog_flush(void);
 // Release builds keep only important log lines. Developer diagnostics (per-texture/per-view traces, timing
 // measurements, the SELECT+TRIANGLE draw dump) use dslogv and are compiled out unless DS_VERBOSE is 1.
+// Test builds: infinite lives option (test_infinite_lives in options.txt). 0 in releases.
+#ifndef TEST_BUILD
+#define TEST_BUILD 0
+#endif
 #ifndef DS_VERBOSE
 #define DS_VERBOSE 0
 #endif
