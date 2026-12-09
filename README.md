@@ -4,7 +4,7 @@
 
 An unofficial PlayStation Vita port of iOS **Mushihimesama** (Bug Princess, CAVE, 2011, version 1.0.8).
 
-The port runs the original iOS game code on the Vita through a custom loader that recreates the parts of iOS the game needs. It runs at 60 FPS on a stock Vita, without overclocking or plugins. You can play in landscape (YOKO) with physical buttons and side wallpapers, or in portrait (TATE) with the touch screen, just like on the iPhone. It also includes an Options Menu styled after the PC version, the PC version's two arranged soundtracks as optional stage music (with your own MP3s), separate highscores for every difficulty, mode and ship type, an optional Unlock All and a LiveArea manual.
+The port runs the original iOS game code on the Vita through a custom loader that recreates the parts of iOS the game needs. It runs at 60 FPS on a stock Vita, without overclocking or plugins. You can play in landscape (YOKO) with physical buttons and side wallpapers, or in portrait (TATE) with the touch screen, just like on the iPhone. It also includes an Options Menu styled after the PC version, together with two arranged soundtracks as optional stage music (with your own MP3s), separate highscores for every difficulty, mode and ship type, an optional Unlock All and a LiveArea manual.
 
 > This project contains **no game files**. You need your own copy of the iOS game.
 
@@ -29,8 +29,8 @@ The port runs the original iOS game code on the Vita through a custom loader tha
   - **UNLOCK ALL:** every mode and stage open and the highest credit level, after restarting the game. Your save is never changed: turning it OFF gives your real progress back.
   - **HIGHSCORES:** the best All Stages score of each difficulty, mode and ship type, with where the game ended (Stage n, Sn Boss, S5 Boss1, S5 Boss2 or ALL) and the date. **L / R** change the difficulty, **Left / Right** the mode, **△** resets.
   - **STAGE MUSIC:** choose Normal, Matsuri or Arrange for each track (see [Stage Music](#stage-music-optional)).
-- **Stage Music:** like the PC version, the music of every stage, boss, Stage Clear and the Ending can be replaced with the *Cave Festival ver1.5* (Matsuri) or *Special Arrange* (Arrange) albums, track by track, with seamless loops. You need your own MP3s of those albums.
 - **Separate Highscores:** the game itself keeps one record per mode. The port keeps one per difficulty, mode, ship type (chosen at the start of the game) and course (All Stages or each Score Attack stage), and the game's own Course Select screen shows the record of the combination you chose.
+- **Stage Music:** like the PC version, the music of every stage, boss, Stage Clear and the Ending can be replaced with the *Cave Festival ver1.5* (Matsuri) or *Special Arrange* (Arrange) albums, track by track, with seamless loops. You need your own MP3s of those albums.
 - **Touch screen always works.** In YOKO, the on-screen touch icons hide while you use the buttons and come back when you touch the screen.
 - **Menus with buttons:** an on-screen pointer, moved with the stick or d-pad, plus shortcuts for Pause, Continue and Quit.
 - **Bluetooth controllers** through plugins (see below).
@@ -130,7 +130,9 @@ Install `Mushihimesama_1.1.vpk` over your current version with VitaShell. Do not
 
 The highscores of 1.0 are not lost (they stay in your save and come back if you reinstall 1.0), but they are not shown from 1.01 on: the original game did not record the difficulty or ship type of each score, so the new tables start empty.
 
-## Stage Music (optional)
+## Stage Music (Optional)
+
+<img width="960" height="544" alt="shot_000" src="https://github.com/user-attachments/assets/1d1e7f3a-01cd-46a7-98f8-75c9798ad7ea" />
 
 The PC version can replace the game's music with two arranged soundtracks. This port can do the same, track by track, with your own MP3s of these albums:
 
@@ -150,7 +152,7 @@ The recommended source is the **MP3 version of the soundtrack DLC** of Mushihime
 
 | Row | Plays during |
 |---|---|
-| Select | Title and menus |
+| Select | Menus |
 | Stage 1–5 | Each stage |
 | Boss | Bosses of stages 1–4 and the first form of the True Last Boss |
 | Last Boss | Stage 5 boss |
