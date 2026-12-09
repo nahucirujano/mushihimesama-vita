@@ -4,7 +4,7 @@
 
 An unofficial PlayStation Vita port of iOS **Mushihimesama** (Bug Princess, CAVE, 2011, version 1.0.8).
 
-The port runs the original iOS game code on the Vita through a custom loader that recreates the parts of iOS the game needs. It runs at 60 FPS on a stock Vita, without overclocking or plugins. You can play in landscape (YOKO) with physical buttons and side wallpapers, or in portrait (TATE) with the touch screen, just like on the iPhone. It also includes an Options Menu styled after the PC version, separate highscores for every difficulty, mode and ship type, an optional Unlock All and a LiveArea manual.
+The port runs the original iOS game code on the Vita through a custom loader that recreates the parts of iOS the game needs. It runs at 60 FPS on a stock Vita, without overclocking or plugins. You can play in landscape (YOKO) with physical buttons and side wallpapers, or in portrait (TATE) with the touch screen, just like on the iPhone. It also includes an Options Menu styled after the PC version, the PC version's two arranged soundtracks as optional stage music (with your own MP3s), separate highscores for every difficulty, mode and ship type, an optional Unlock All and a LiveArea manual.
 
 > This project contains **no game files**. You need your own copy of the iOS game.
 
@@ -28,6 +28,8 @@ The port runs the original iOS game code on the Vita through a custom loader tha
   - Set Rapid Shot's Trigger Time and Interval. This allows the **Super Shot** (hold Full Auto and Rapid Shot together).
   - **UNLOCK ALL:** every mode and stage open and the highest credit level, after restarting the game. Your save is never changed: turning it OFF gives your real progress back.
   - **HIGHSCORES:** the best All Stages score of each difficulty, mode and ship type, with where the game ended (Stage n, Sn Boss, S5 Boss1, S5 Boss2 or ALL) and the date. **L / R** change the difficulty, **Left / Right** the mode, **△** resets.
+  - **STAGE MUSIC:** choose Normal, Matsuri or Arrange for each track (see [Stage Music](#stage-music-optional)).
+- **Stage Music:** like the PC version, the music of every stage, boss, Stage Clear and the Ending can be replaced with the *Cave Festival ver1.5* (Matsuri) or *Special Arrange* (Arrange) albums, track by track, with seamless loops. You need your own MP3s of those albums.
 - **Separate Highscores:** the game itself keeps one record per mode. The port keeps one per difficulty, mode, ship type (chosen at the start of the game) and course (All Stages or each Score Attack stage), and the game's own Course Select screen shows the record of the combination you chose.
 - **Touch screen always works.** In YOKO, the on-screen touch icons hide while you use the buttons and come back when you touch the screen.
 - **Menus with buttons:** an on-screen pointer, moved with the stick or d-pad, plus shortcuts for Pause, Continue and Quit.
@@ -101,7 +103,7 @@ No PC tools are needed: the port prepares the game files by itself on the first 
 
 1. **Extract the IPA.** It is a ZIP file: rename it to `.zip` if needed and extract it. Inside, open `Payload/mushihime1AC.app/`.
 2. **Copy the game data.** Copy the whole contents of `mushihime1AC.app/` to `ux0:data/mushihimesama/app/` on your Vita (for example with VitaShell over USB or FTP).
-3. **Install the VPK.** Install `Mushihimesama_1.01.vpk` with VitaShell.
+3. **Install the VPK.** Install `Mushihimesama_1.1.vpk` with VitaShell.
 4. **Launch** Mushihimesama from the LiveArea. On the first launch the port converts the game executable into `game.bin`. This takes a few seconds and only happens once.
 
 The final layout on your memory card should be:
@@ -111,20 +113,54 @@ ux0:data/mushihimesama/
 ├── app/              (contents of mushihime1AC.app, copied by you)
 ├── game.bin          (created on the first launch)
 ├── Documents/        (save data, created automatically)
+├── music/            (optional: your MP3s for Stage Music)
 ├── options.txt       (created automatically)
 ├── records.dat       (highscores, created automatically)
+├── music_cache.dat   (created automatically if you use Stage Music)
 └── log.txt           (created automatically)
 ```
 
 If something goes wrong, the error is shown on screen and saved in `ux0:data/mushihimesama/log.txt`.
 
-## Updating from 1.0
+## Updating from 1.0 or 1.01
 
 <img width="960" height="544" alt="shot_002" src="https://github.com/user-attachments/assets/b9db8d41-76e4-4b94-ae46-305dac81f5f5" />
 
-Install `Mushihimesama_1.01.vpk` over 1.0 with VitaShell. Your save, game files and settings are kept: `controls.txt` is converted to `options.txt` automatically on the first launch.
+Install `Mushihimesama_1.1.vpk` over your current version with VitaShell. Do not uninstall the old one first: your save, game files, settings and highscores are kept. From 1.0, `controls.txt` is converted to `options.txt` automatically on the first launch.
 
-The highscores of 1.0 are not lost (they stay in your save and come back if you reinstall 1.0), but they are not shown in 1.01: the original game did not record the difficulty or ship type of each score, so the new tables start empty.
+The highscores of 1.0 are not lost (they stay in your save and come back if you reinstall 1.0), but they are not shown from 1.01 on: the original game did not record the difficulty or ship type of each score, so the new tables start empty.
+
+## Stage Music (optional)
+
+The PC version can replace the game's music with two arranged soundtracks. This port can do the same, track by track, with your own MP3s of these albums:
+
+- **Matsuri:** *Mushihimesama Cave Festival ver1.5 -Arrange Album-* (CVAS-009). [VGMdb](https://vgmdb.net/album/57888)
+- **Arrange:** *Mushihimesama Special Arrange Album* (CVAS-010). [VGMdb](https://vgmdb.net/album/33352)
+
+The recommended source is the **MP3 version of the soundtrack DLC** of Mushihimesama on Steam. The port recognises each file by its audio and plays it with loop points measured for that exact file, so the MP3s must not be changed:
+
+- **OK:** renaming the files or folders, editing their tags or cover art.
+- **Not recognised:** files converted from FLAC or another format, re-encoded, trimmed or normalised.
+
+**Setup**
+
+1. Create the folder `ux0:data/mushihimesama/music/` and copy the MP3s anywhere inside it. The easiest way is to copy both album folders as they are; file and folder names do not matter.
+2. Launch the game. On the first launch with new files, the port checks them in the background for about two minutes (you can play meanwhile). The result is saved in `music_cache.dat`, so it only happens once.
+3. Open the Options Menu (**SELECT**) → **STAGE MUSIC** and choose **Normal**, **Matsuri** or **Arrange** for each track, or for all of them at once with **ALL MUSIC** (it shows *Mixed* when the tracks differ). Changes apply from the next track.
+
+| Row | Plays during |
+|---|---|
+| Select | Title and menus |
+| Stage 1–5 | Each stage |
+| Boss | Bosses of stages 1–4 and the first form of the True Last Boss |
+| Last Boss | Stage 5 boss |
+| True Last Boss | Last form of the True Last Boss |
+| Stage Clear | Stage results |
+| Ending | Epilogue and credits |
+
+- The Game Over / Continue music always stays original.
+- The port uses 11 tracks of each album: Select, Stage 1–5, Boss, Last Boss, True Last Boss, Stage Clear and Ending. The other tracks (Name Entry, Game Over, 360 Menu) are not used, so you don't need to copy them.
+- A row whose MP3 is missing shows *(File not found)*, and the game's own music plays there.
 
 ## Bluetooth controllers
 
@@ -160,12 +196,13 @@ Mushihimesama for iOS is an ARMv7 program written in Objective-C, using OpenGL E
 - **Graphics.**
   - The game's OpenGL ES 1.1 calls go through **vitaGL**.
   - The game draws its 320×480 screen at native resolution into an offscreen buffer. The port scales it once to the Vita screen: zoomed in YOKO, rotated in TATE.
-  - The bezels, the pointer and the options menu are composed around and over it.
+  - The bezels, the pointer and the Options Menu are composed around and over it.
 - **Physical controls.** The game was made for touch only. The port feeds the buttons into the game's own input functions, as the arcade A / B / C buttons, and moves Reco with the arcade speed of the current ship. This includes focused fire with the laser and the arcade acceleration.
 - **Audio.**
   - The music streams through a reimplemented AudioUnit.
   - Sound effects go through OpenAL.
   - Both are mixed at 48 kHz in software on their own CPU core, costing well under 1 ms per frame.
+  - **Stage Music:** the game's own music player keeps running (with its volume, fades and pause), but its samples are replaced by your MP3. The MP3 is decoded by the Vita's hardware audio decoder, after the port checks on your console that its output matches a software decoder (dr_mp3) sample for sample, also at the loop point; files that do not match are decoded in software. Loops jump at sample-exact points with a 23 ms crossfade.
 - **Save data.** Saves are written atomically, with a backup copy, to `ux0:data/mushihimesama/Documents/`.
 
 ## Known limitations
@@ -174,6 +211,7 @@ Mushihimesama for iOS is an ARMv7 program written in Objective-C, using OpenGL E
 - The slowdowns of the original game are kept, exactly as on iOS.
 - The Double Tap option for the Open / Close icon needs quick taps.
 - Taking a screenshot pauses the game for a second or two while the PNG is saved.
+- With Stage Music, a replaced track starts about 0.05–0.1 seconds after the original one would, the time needed to open the MP3 on the memory card.
 - Untested on PlayStation TV.
 
 ## Credits
@@ -184,6 +222,8 @@ Mushihimesama for iOS is an ARMv7 program written in Objective-C, using OpenGL E
 - **vitaGL** by Rinnegatamante.
 - **kubridge** by TheFloW.
 - **stb_image, stb_truetype and stb_image_write** by Sean Barrett (public domain / MIT).
+- **dr_mp3** by David Reid, based on minimp3 by lieff (public domain / MIT-0).
+- The arranged soundtracks are not included; they belong to CAVE and their composers and arrangers.
 - **Fonts:** Liberation Sans Bold (SIL Open Font License) and IPAGothic (IPA Font License); license files are included in the VPK.
 - **touchHLE**, used as a reference to compare the port's behaviour with the original game.
 - Port by nahucirujano.

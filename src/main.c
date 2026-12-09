@@ -64,7 +64,7 @@ int main(void) {
   dslog_init();
   if (mig == 1) dslog("data folder renamed: ux0:data/mushihime -> " GAME_DIR);
   else if (mig < 0) dslog("[warning] could not rename ux0:data/mushihime to " GAME_DIR "; copy the files by hand");
-  dslog(GAME_TITLE " Vita 1.01. Build " __DATE__ " " __TIME__);
+  dslog(GAME_TITLE " Vita 1.1. Build " __DATE__ " " __TIME__);
   KuKernelExceptionHandlerOpt opt = {sizeof(opt)};
   for (int t = 0; t < 3; t++) kuKernelRegisterExceptionHandler(t, on_exception, NULL, &opt);
 

@@ -85,9 +85,13 @@ static void au_mix(int32_t *acc) {
     uint64_t step = ((uint64_t)rate << 32) / OUT_RATE;
     uint32_t need = (uint32_t)((u->frac + step * GRAIN) >> 32) + 2;
     while (au_avail(u) < need) au_render_chunk(u, AU_CHUNK);
+    // Stage Music (1.1): a player replaced by one of the user's MP3s: the game's callback still runs (its own logic,
+    // position and stop), but the samples come from music.c with the player's volume, pan and pause.
+    extern int music_mix(void *, int32_t *, int, uint32_t);
+    int replaced = music_mix(u->refcon, acc, GRAIN, OUT_RATE);
     for (int i = 0; i < GRAIN; i++) {
       uint32_t f = (u->fr + (uint32_t)(u->frac >> 32)) & (AU_FIFO - 1);
-      acc[i * 2] += u->fifo[f * 2]; acc[i * 2 + 1] += u->fifo[f * 2 + 1];
+      if (!replaced) { acc[i * 2] += u->fifo[f * 2]; acc[i * 2 + 1] += u->fifo[f * 2 + 1]; }
       u->frac += step;
     }
     uint32_t adv = (uint32_t)(u->frac >> 32); u->fr = (u->fr + adv) & (AU_FIFO - 1); u->frac &= 0xffffffffull;
@@ -167,7 +171,7 @@ static int mixer_thread(SceSize n, void *p) {
     busy += sceKernelGetProcessTimeWide() - t0;
     if (++blocks == 470) {   // ~5 s
       float ms_per_frame = busy / 1000.0f / blocks * (16.667f / 10.667f);
-      if (DS_VERBOSE || ms_per_frame > 1.0f) dslog("%s audio: %.3f ms per 16.7 ms frame (limit 1 ms)%s", ms_per_frame > 1.0f ? "[CPU-bound]" : "[OK]",
+      if (DS_VERBOSE || TEST_BUILD || ms_per_frame > 1.0f) dslog("%s audio: %.3f ms per 16.7 ms frame (limit 1 ms)%s", ms_per_frame > 1.0f ? "[CPU-bound]" : "[OK]",
             ms_per_frame, ms_per_frame > 1.0f ? " [CPU-bound: mezclado demasiado caro]" : "");
       // "with no follow-up" = long sounds that simply end (not a gap): not a problem.
       if (g_chain_ok)

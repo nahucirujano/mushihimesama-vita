@@ -243,7 +243,9 @@ static void rec_music(int file);
 IMPL static id bgm_init(id self, SEL c, int file, int mode) {
   static int n; if (n++ < 400) dslogv("music: file id %d (mode %d)", file, mode);
   rec_music(file);
-  return ((IMPL id (*)(id, SEL, int, int))g_bgm_init_orig)(self, c, file, mode);
+  id r = ((IMPL id (*)(id, SEL, int, int))g_bgm_init_orig)(self, c, file, mode);
+  { void music_player_new(void *, int); music_player_new(r, file); }   // Stage Music (1.1)
+  return r;
 }
 static void records_measure_hooks(void) {
   void *const w[H_N] = {(void *)w_gls, (void *)w_sls, (void *)w_gos, (void *)w_gcs, (void *)w_sos, (void *)w_scs, (void *)w_ccn,
@@ -674,11 +676,13 @@ static IMP g_bgm_dealloc_orig;
 IMPL static void bgm_dealloc(id self, SEL c) {
   uint8_t *o = (uint8_t *)self;
   { static int k; if (k++ < 40) dslogv("music: player %p released (playing %d, cancel flag %d)", self, o ? o[0x10] : -1, o ? o[0x98] : -1); }
+  { void music_player_gone(void *); music_player_gone(self); }   // Stage Music (1.1)
   if (o && !o[0x98]) { o[0x98] = 1; static int n; if (n++ < 3) dslog("music: player released without stop, streaming thread told to end (fix for the Game Over hang)"); }
   ((IMPL void (*)(id, SEL))g_bgm_dealloc_orig)(self, c);
 }
 void mushi_hooks(void) {
   watchdog_start();
+  { void music_init(void); music_init(); }   // Stage Music (1.1): finds the user's MP3s in the background
   power_watch_start();
   { Class_t *b = objc_getClass("evacBgmPlayer");
     if (b) { g_bgm_dealloc_orig = class_lookup(b, sel_registerName("dealloc")); if (g_bgm_dealloc_orig) class_add(b, "dealloc", bgm_dealloc); }
@@ -710,4 +714,4 @@ void mushi_hooks_diag(void) {
 }
 // vita-elf-create needs room for its SCE data after segment 0 ("segment 1 overlaps", build 22): a small read-only pad
 // moves the end of the code away from the start of the data segment.
-__attribute__((used)) static const char g_velf_pad[4096] = {1};
+__attribute__((used)) static const char g_velf_pad[8192] = {1};   // (4096 up to 1.1 test3)
