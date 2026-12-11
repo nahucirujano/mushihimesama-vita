@@ -79,10 +79,11 @@ static void icons_update(void) {
   volatile uint16_t *a = (volatile uint16_t *)G(0x20b904), *b = (volatile uint16_t *)G(0x20b914);
   int play = game_layout() == 4 && !game_paused() && game_buttons_on();
   extern int gfx_orient(void);
-  int phys = g_physical && !gfx_orient();   // TATE is played on the touch screen: the touch icons always stay
-  if (phys && play) {
+  extern int ov_hide_touch_icons(void);
+  int hide = (g_physical && !gfx_orient()) || (!g_physical && ov_hide_touch_icons());
+  if (hide && play) {
     for (int i = 0; i < 8; i++) if (a[i]) { a[i] = 0; b[i] = 0; g_hidden_mask |= 1 << i; }
-  } else if (!phys && g_hidden_mask) {
+  } else if (!hide && g_hidden_mask) {
     if (play) for (int i = 0; i < 8; i++) if (g_hidden_mask & (1 << i)) { a[i] = 1; b[i] = 1; }
     g_hidden_mask = 0;
   }

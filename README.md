@@ -26,12 +26,13 @@ The port runs the original iOS game code on the Vita through a custom loader tha
 - **Options Menu** (press **SELECT**), styled after the PC version's controller screen:
   - Assign Shot, Bomb, Full Auto, Auto Shot and Rapid Shot to any of × ○ □ △ L R.
   - Set Rapid Shot's Trigger Time and Interval. This allows the **Super Shot** (hold Full Auto and Rapid Shot together).
+  - Choose whether to hide the on-screen touch icons while using the touch screen.
   - **UNLOCK ALL:** every mode and stage open and the highest credit level, after restarting the game. Your save is never changed: turning it OFF gives your real progress back.
   - **HIGHSCORES:** the best All Stages score of each difficulty, mode and ship type, with where the game ended (Stage n, Sn Boss, S5 Boss1, S5 Boss2 or ALL) and the date. **L / R** change the difficulty, **Left / Right** the mode, **△** resets.
   - **STAGE MUSIC:** choose Normal, Matsuri or Arrange for each track (see [Stage Music](#stage-music-optional)).
 - **Separate Highscores:** the game itself keeps one record per mode. The port keeps one per difficulty, mode, ship type (chosen at the start of the game) and course (All Stages or each Score Attack stage), and the game's own Course Select screen shows the record of the combination you chose.
 - **Stage Music:** like the PC version, the music of every stage, boss, stage clear and the ending can be replaced with the *Cave Festival ver1.5* (Matsuri) or *Special Arrange* (Arrange) albums, track by track, with seamless loops. You need your own MP3s of those albums.
-- **Touch screen always works.** In YOKO, the on-screen touch icons hide while you use the buttons and come back when you touch the screen.
+- **Touch screen always works.** In YOKO, the on-screen touch icons hide while you use the buttons and come back when you touch the screen. The Options Menu can also hide the icons while the touch screen is in use.
 - **Menus with buttons:** an on-screen pointer, moved with the stick or d-pad, plus shortcuts for Pause, Continue and Quit.
 - **Bluetooth controllers** through plugins (see below).
 - **LiveArea Manual:** 9 pages covering controls, ship types, items, modes and scoring.
