@@ -32,7 +32,7 @@ The port runs the original iOS game code on the Vita through a custom loader tha
   - **STAGE MUSIC:** choose Normal, Matsuri or Arrange for each track (see [Stage Music](#stage-music-optional)).
 - **Separate Highscores:** the game itself keeps one record per mode. The port keeps one per difficulty, mode, ship type (chosen at the start of the game) and course (All Stages or each Score Attack stage), and the game's own Course Select screen shows the record of the combination you chose.
 - **Stage Music:** like the PC version, the music of every stage, boss, stage clear and the ending can be replaced with the *Cave Festival ver1.5* (Matsuri) or *Special Arrange* (Arrange) albums, track by track, with seamless loops. You need your own MP3s of those albums.
-- **Touch screen always works.** In YOKO, the on-screen touch icons hide while you use the buttons and come back when you touch the screen. The Options Menu can also hide the icons while the touch screen is in use.
+- **Touch screen always works.** In YOKO, the on-screen touch icons hide while you use the buttons and come back when you touch the screen. (An option in the menu can also hide the icons while the touch screen is in use)
 - **Menus with buttons:** an on-screen pointer, moved with the stick or d-pad, plus shortcuts for Pause, Continue and Quit.
 - **Bluetooth controllers** through plugins (see below).
 - **LiveArea Manual:** 9 pages covering controls, ship types, items, modes and scoring.
