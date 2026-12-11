@@ -79,7 +79,9 @@ static void icons_update(void) {
   volatile uint16_t *a = (volatile uint16_t *)G(0x20b904), *b = (volatile uint16_t *)G(0x20b914);
   int play = game_layout() == 4 && !game_paused() && game_buttons_on();
   extern int gfx_orient(void);
-  int phys = g_physical && !gfx_orient();   // TATE is played on the touch screen: the touch icons always stay
+  // (up to 1.1: not in TATE, "played on the touch screen". 1.11: also in TATE, for controllers and the turned d-pad /
+  // stick, GitHub issue #2: the first touch brings the icons back, as in YOKO)
+  int phys = g_physical; (void)gfx_orient;
   if (phys && play) {
     for (int i = 0; i < 8; i++) if (a[i]) { a[i] = 0; b[i] = 0; g_hidden_mask |= 1 << i; }
   } else if (!phys && g_hidden_mask) {

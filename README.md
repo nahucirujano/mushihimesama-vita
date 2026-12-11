@@ -4,7 +4,7 @@
 
 An unofficial PlayStation Vita port of iOS **Mushihimesama** (Bug Princess, CAVE, 2011, version 1.0.8).
 
-The port runs the original iOS game code on the Vita through a custom loader that recreates the parts of iOS the game needs. It runs at 60 FPS on a stock Vita, without overclocking or plugins. You can play in landscape (YOKO) with physical buttons and side wallpapers, or in portrait (TATE) with the touch screen, just like on the iPhone. It also includes an Options Menu styled after the PC version, together with two arranged soundtracks as optional stage music (with your own MP3s), separate highscores for every difficulty, mode and ship type, an optional Unlock All and a LiveArea manual.
+The port runs the original iOS game code on the Vita through a custom loader that recreates the parts of iOS the game needs. It runs at 60 FPS on a stock Vita, without overclocking or plugins. You can play in landscape (YOKO) with physical buttons and side wallpapers, or in portrait (TATE) with the touch screen, just like on the iPhone, or with buttons. It also includes an Options Menu styled after the PC version, together with two arranged soundtracks as optional stage music (with your own MP3s), separate highscores for every difficulty, mode and ship type, an optional Unlock All and a LiveArea manual.
 
 > This project contains **no game files**. You need your own copy of the iOS game.
 
@@ -22,7 +22,7 @@ The port runs the original iOS game code on the Vita through a custom loader tha
   - Physical controls that move Reco at the arcade game's own speeds for each ship type.
   - The playfield is zoomed to fill the screen height for the whole run, including pause, Continue, Game Over and the epilogue.
   - 7 side wallpapers, switchable with **SELECT + R**, plus a menu bezel.
-- **TATE (Portrait):** turn the Vita either way (**SELECT + L**) and play with the touch screen, with the whole game screen and its touch icons, as on the iPhone. A portrait bezel is shown above and below the game.
+- **TATE (Portrait):** turn the Vita either way (**SELECT + L**) and play with the touch screen, with the whole game screen and its touch icons, as on the iPhone, or with buttons: the Vita's stick and d-pad turn with the screen, and a Bluetooth controller works held upright. A portrait bezel is shown above and below the game.
 - **Options Menu** (press **SELECT**), styled after the PC version's controller screen:
   - Assign Shot, Bomb, Full Auto, Auto Shot and Rapid Shot to any of × ○ □ △ L R.
   - Set Rapid Shot's Trigger Time and Interval. This allows the **Super Shot** (hold Full Auto and Rapid Shot together).
@@ -31,7 +31,7 @@ The port runs the original iOS game code on the Vita through a custom loader tha
   - **STAGE MUSIC:** choose Normal, Matsuri or Arrange for each track (see [Stage Music](#stage-music-optional)).
 - **Separate Highscores:** the game itself keeps one record per mode. The port keeps one per difficulty, mode, ship type (chosen at the start of the game) and course (All Stages or each Score Attack stage), and the game's own Course Select screen shows the record of the combination you chose.
 - **Stage Music:** like the PC version, the music of every stage, boss, stage clear and the ending can be replaced with the *Cave Festival ver1.5* (Matsuri) or *Special Arrange* (Arrange) albums, track by track, with seamless loops. You need your own MP3s of those albums.
-- **Touch screen always works.** In YOKO, the on-screen touch icons hide while you use the buttons and come back when you touch the screen.
+- **Touch screen always works.** In YOKO and TATE, the on-screen touch icons hide while you use the buttons or a controller and come back when you touch the screen.
 - **Menus with buttons:** an on-screen pointer, moved with the stick or d-pad, plus shortcuts for Pause, Continue and Quit.
 - **Bluetooth controllers** through plugins (see below).
 - **LiveArea Manual:** 9 pages covering controls, ship types, items, modes and scoring.
@@ -59,6 +59,7 @@ Default buttons. All of them except START and SELECT can be changed in the Optio
 | SELECT | Options Menu (if you are playing, the game is paused first) |
 | SELECT + R | Next wallpaper (1–7, OFF), YOKO only |
 | SELECT + L | Screen: YOKO → TATE 1 → TATE 2 |
+| SELECT + △ | TATE: turn the Vita's stick and d-pad with the screen, or not (see below) |
 | L + R + SELECT | Screenshot |
 
 | Screen | Buttons |
@@ -71,7 +72,9 @@ Default buttons. All of them except START and SELECT can be changed in the Optio
 
 - **TATE 1:** the Vita is turned right, with the d-pad on top. **TATE 2:** the Vita is turned left.
   - Move Reco by dragging anywhere on the screen.
-  - The buttons keep working, and their directions are not turned with the screen, so a Bluetooth controller held upright works as expected.
+  - The Vita's own **left stick and d-pad are turned with the screen**: up moves Reco up on the screen. × ○ □ △ are not turned; assign them as you like in the Options Menu.
+  - A **Bluetooth controller** added by a plugin as an extra controller is never turned, so it works as expected when held upright.
+  - If your plugin merges the controller into the Vita's own buttons and Reco moves sideways when you push up, press **SELECT + △** once to stop turning the stick and d-pad (and again to turn them back). The choice is saved.
 - **Auto Shot** starts **ON in TATE** (as on the iPhone) and **OFF in YOKO**. Changing the screen orientation also resets the Open / Close touch icon. This way, a laser left on by touch play never stays stuck after you switch to buttons.
 - **Rapid Shot** presses Shot for *Trigger Time* frames and releases it for *Interval* frames, over and over. The default (3 / 2) suits S-Power. For W-Power and M-Power, try 1 / 2 or 2 / 3.
 - Settings are saved in `ux0:data/mushihimesama/` (`options.txt`, `orient.txt`, `bezel.txt`); the highscores in `records.dat`.
@@ -103,7 +106,7 @@ No PC tools are needed: the port prepares the game files by itself on the first 
 
 1. **Extract the IPA.** It is a ZIP file: rename it to `.zip` if needed and extract it. Inside, open `Payload/mushihime1AC.app/`.
 2. **Copy the game data.** Copy the whole contents of `mushihime1AC.app/` to `ux0:data/mushihimesama/app/` on your Vita (for example with VitaShell over USB or FTP).
-3. **Install the VPK.** Install `Mushihimesama_1.1.vpk` with VitaShell.
+3. **Install the VPK.** Install `Mushihimesama_1.11.vpk` with VitaShell.
 4. **Launch** Mushihimesama from the LiveArea. On the first launch the port converts the game executable into `game.bin`. This takes a few seconds and only happens once.
 
 The final layout on your memory card should be:
@@ -122,11 +125,11 @@ ux0:data/mushihimesama/
 
 If something goes wrong, the error is shown on screen and saved in `ux0:data/mushihimesama/log.txt`.
 
-## Updating from 1.0 or 1.01
+## Updating from an earlier version
 
 <img width="960" height="544" alt="shot_002" src="https://github.com/user-attachments/assets/b9db8d41-76e4-4b94-ae46-305dac81f5f5" />
 
-Install `Mushihimesama_1.1.vpk` over your current version with VitaShell. Do not uninstall the old one first: your save, game files, settings and highscores are kept. From 1.0, `controls.txt` is converted to `options.txt` automatically on the first launch.
+Install `Mushihimesama_1.11.vpk` over your current version with VitaShell. Do not uninstall the old one first: your save, game files, settings and highscores are kept. From 1.0, `controls.txt` is converted to `options.txt` automatically on the first launch.
 
 The highscores of 1.0 are not lost (they stay in your save and come back if you reinstall 1.0), but they are not shown from 1.01 on: the original game did not record the difficulty or ship type of each score, so the new tables start empty.
 
@@ -166,7 +169,7 @@ The recommended source is the **MP3 version of the soundtrack DLC** of Mushihime
 
 ## Bluetooth controllers
 
-The Vita needs a plugin to use a Bluetooth controller. In TATE, the port reads controllers that a plugin adds as an extra controller, such as ds34vita (DualShock 3 / DualShock 4 / DualSense), VitaControl or X1Vita (Xbox One). It also reads plugins that merge the controller into the Vita's own buttons.
+The Vita needs a plugin to use a Bluetooth controller. The port reads controllers that a plugin adds as an extra controller, such as ds34vita (DualShock 3 / DualShock 4 / DualSense), VitaControl or X1Vita (Xbox One), and never turns them in TATE. It also reads plugins that merge the controller into the Vita's own buttons; in TATE, press **SELECT + △** if its directions come out turned.
 
 Xbox Series controllers use Bluetooth Low Energy, which the Vita does not support.
 

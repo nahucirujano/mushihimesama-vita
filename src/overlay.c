@@ -31,6 +31,12 @@ int ov_unlock_all(void) { return g_unlock_start; }
 static int g_tlives = TEST_BUILD ? 1 : 0;   // (release: always off, the key is neither read nor written)
  static const char *const g_tl_name[4] = {"off", "on", "boss1", "boss2"};
 int ov_test_lives(void) { return g_tlives; }
+// TATE: the Vita's own left stick and d-pad are turned with the screen (1.11). SELECT + triangle switches it off for
+// Bluetooth plugins that merge the controller into the Vita's own buttons (port 0). tate_controls=rotated|upright
+static int g_tate_rot = 1;
+int ov_tate_rotate(void) { return g_tate_rot; }
+static void cfg_save(void);
+void ov_set_tate_rotate(int v) { g_tate_rot = v ? 1 : 0; cfg_save(); }
 // STAGE MUSIC (1.1): per game track, which album replaces it: 0 Normal (the game's own music), 1 Matsuri (Cave Festival
 // ver1.5 Arrange Album), 2 Arrange (Special Arrange Album). Game Over/Continue and the ending always stay original (user).
 // Read by music.c each time the game starts a track, so a change applies from the next track.
@@ -62,6 +68,7 @@ static void cfg_save(void) {
   for (int a = 0; a < NACT; a++) n += snprintf(o + n, sizeof o - n, "%s=%s\n", g_keys[a], bname(g_btn[a]));
   n += snprintf(o + n, sizeof o - n, "trigger_time=%d\ninterval=%d\nunlock_all=%s\n", g_tt, g_iv, g_unlock ? "on" : "off");
   for (int t = 0; t < NMU; t++) n += snprintf(o + n, sizeof o - n, "%s=%s\n", g_mu_key[t], g_alb_key[g_mus[t]]);
+  n += snprintf(o + n, sizeof o - n, "tate_controls=%s\n", g_tate_rot ? "rotated" : "upright");
   if (TEST_BUILD) n += snprintf(o + n, sizeof o - n, "test_infinite_lives=%s\n", g_tl_name[g_tlives]);
   sceIoWrite(fd, o, n); sceIoClose(fd);
 }
@@ -80,6 +87,7 @@ void ov_init(void) {
         if (!strcmp(k, "trigger_time") && x >= 1 && x <= 30) g_tt = x;
         if (!strcmp(k, "interval") && x >= 1 && x <= 30) g_iv = x;
         if (!strcmp(k, "unlock_all")) g_unlock = !strcmp(v, "on");
+        if (!strcmp(k, "tate_controls")) g_tate_rot = strcmp(v, "upright") != 0;
         for (int t = 0; t < NMU; t++) if (!strcmp(k, g_mu_key[t])) for (int a = 0; a < 3; a++) if (!strcmp(v, g_alb_key[a])) g_mus[t] = a;
         if (TEST_BUILD && !strcmp(k, "test_infinite_lives")) for (int i = 0; i < 4; i++) if (!strcmp(v, g_tl_name[i])) g_tlives = i;
       }
