@@ -70,8 +70,9 @@ static void log_state_changes(void) {
 
 // ---- physical controls vs touch screen ----
 // Each touch icon has an "enabled" halfword in two arrays at 0x20b904 / 0x20b914 (written by 0x148d8; the icon sprites
-// are only updated for enabled buttons, 0x29672...). Physical controls hide them; while a finger is down, the menu
-// option decides. Touch input takes priority over button polling so simultaneous input cannot flash the icons.
+// are only updated for enabled buttons, 0x29672...). Physical controls hide them; the menu option hides them
+// unconditionally, including while idle. Touch input takes priority over button polling so simultaneous input cannot
+// flash the icons when the option is off.
 static int g_physical = 1;
 static uint8_t g_hidden_mask;
 void pad_set_physical(int p) { if (p != g_physical) { g_physical = p; dslog("controls: %s", p ? "physical" : "touch screen"); } }
@@ -81,7 +82,7 @@ static void icons_update(void) {
   volatile uint16_t *a = (volatile uint16_t *)G(0x20b904), *b = (volatile uint16_t *)G(0x20b914);
   int play = game_layout() == 4 && !game_paused() && game_buttons_on();
   extern int ov_hide_touch_icons(void);
-  int hide = g_touch_active ? ov_hide_touch_icons() : g_physical;
+  int hide = ov_hide_touch_icons() || (g_physical && !g_touch_active);
   if (hide && play) {
     for (int i = 0; i < 8; i++) if (a[i]) { a[i] = 0; b[i] = 0; g_hidden_mask |= 1 << i; }
   } else if (!hide && g_hidden_mask) {
