@@ -89,7 +89,12 @@ void input_poll_touch(void) {
   static int init;
   if (!init) { sceTouchSetSamplingState(SCE_TOUCH_PORT_FRONT, SCE_TOUCH_SAMPLING_STATE_START); init = 1; }
   if (!g_touch_view) g_touch_view = view_find_responder("touchesBegan:withEvent:");
-  SceTouchData td; if (sceTouchPeek(SCE_TOUCH_PORT_FRONT, &td, 1) < 1) return;
+  SceTouchData td;
+  if (sceTouchPeek(SCE_TOUCH_PORT_FRONT, &td, 1) < 1) {
+    extern void pad_set_touch_active(int);
+    pad_set_touch_active(0);
+    return;
+  }
 
   Set *began = set_new(), *moved = set_new(), *ended = set_new();
   int seen[MAXT] = {0};
@@ -112,6 +117,7 @@ void input_poll_touch(void) {
       if (td.reportNum > 0 && !was_down) { float px, py; gfx_screen_to_panel(td.report[0].x / 2.0f, td.report[0].y / 2.0f, &px, &py); ov_touch(px, py); }
       was_down = td.reportNum > 0; nrep = 0;
     } else was_down = 0; }
+  { extern void pad_set_touch_active(int); pad_set_touch_active(nrep > 0); }
   if (nrep > 0) { extern void pad_set_physical(int); pad_set_physical(0); g_pvis = 0; g_pdown = 0; }
   if (g_pdown && nrep < MAXT) { rx[nrep] = g_px; ry[nrep] = g_py; rids[nrep] = 0x10002; nrep++; }
   if (g_syn_frames > 0 && nrep < MAXT + 1) { rx[nrep] = g_syn_x; ry[nrep] = g_syn_y; rids[nrep] = 0x10001; nrep++; g_syn_frames--; }

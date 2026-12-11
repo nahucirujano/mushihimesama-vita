@@ -31,6 +31,7 @@ static int32_t g_last_dx, g_last_dy;
 static int32_t g_ship_shot_speed;
 static int g_rapid_held;
 static uint8_t *g_oc_obj; static uint16_t g_oc_default; static int g_oc_valid;
+static int g_touch_active;
 int pad_run_active(void);   // Rapid Shot button held (settings in overlay.c)
 static int g_autoshot; void pad_set_autoshot(int on);   // drag added this frame (reused by the second reader at 0x3ee78)
 int pad_in_play(void) { return g_frame - g_play_tick < 4; }
@@ -68,19 +69,19 @@ static void log_state_changes(void) {
 }
 
 // ---- physical controls vs touch screen ----
-// While the physical controls are used, the game's touch icons (Bomb, Pause, Open/Close, Shot ON/OFF) are hidden:
-// each icon has an "enabled" halfword in two arrays at 0x20b904 / 0x20b914 (written by 0x148d8; the icon sprites
-// are only updated for enabled buttons, 0x29672...). The first touch on the screen brings them back.
+// Each touch icon has an "enabled" halfword in two arrays at 0x20b904 / 0x20b914 (written by 0x148d8; the icon sprites
+// are only updated for enabled buttons, 0x29672...). Physical controls hide them; while a finger is down, the menu
+// option decides. Touch input takes priority over button polling so simultaneous input cannot flash the icons.
 static int g_physical = 1;
 static uint8_t g_hidden_mask;
-void pad_set_physical(int p) { if (p != g_physical) { g_physical = p; dslog("controls: %s", p ? "physical (touch icons hidden)" : "touch screen (touch icons shown)"); } }
+void pad_set_physical(int p) { if (p != g_physical) { g_physical = p; dslog("controls: %s", p ? "physical" : "touch screen"); } }
 int pad_physical(void) { return g_physical; }
+void pad_set_touch_active(int active) { g_touch_active = active; }
 static void icons_update(void) {
   volatile uint16_t *a = (volatile uint16_t *)G(0x20b904), *b = (volatile uint16_t *)G(0x20b914);
   int play = game_layout() == 4 && !game_paused() && game_buttons_on();
-  extern int gfx_orient(void);
   extern int ov_hide_touch_icons(void);
-  int hide = (g_physical && !gfx_orient()) || (!g_physical && ov_hide_touch_icons());
+  int hide = g_touch_active ? ov_hide_touch_icons() : g_physical;
   if (hide && play) {
     for (int i = 0; i < 8; i++) if (a[i]) { a[i] = 0; b[i] = 0; g_hidden_mask |= 1 << i; }
   } else if (!hide && g_hidden_mask) {
