@@ -29,7 +29,7 @@ The port runs the original iOS game code on the Vita through a custom loader tha
   - **UNLOCK ALL:** every mode and stage open and the highest credit level, after restarting the game. Your save is never changed: turning it OFF gives your real progress back.
   - **HIGHSCORES:** the best All Stages score of each difficulty, mode and ship type, with where the game ended (Stage n, Sn Boss, S5 Boss1, S5 Boss2 or ALL) and the date. **L / R** change the difficulty, **Left / Right** the mode, **△** resets.
   - **STAGE MUSIC:** choose Normal, Matsuri or Arrange for each track (see [Stage Music](#stage-music-optional)).
-- **Separate Highscores:** the game itself keeps one record per mode. The port keeps one per difficulty, mode, ship type (chosen at the start of the game) and course (All Stages or each Score Attack stage), and the game's own Course Select screen shows the record of the combination you chose.
+- **Separate Highscores:** the game itself keeps one record per mode. The port keeps one per difficulty, mode, ship type (chosen at the start of the game) and course (All Stages or each Score Attack stage), and the game's own Course Select screen shows the record of the combination you chose. Only the first credit counts, as in the arcade rankings: what you score after a continue is not recorded, so ALL means a 1CC.
 - **Stage Music:** like the PC version, the music of every stage, boss, stage clear and the ending can be replaced with the *Cave Festival ver1.5* (Matsuri) or *Special Arrange* (Arrange) albums, track by track, with seamless loops. You need your own MP3s of those albums.
 - **Touch screen always works.** In YOKO and TATE, the on-screen touch icons hide while you use the buttons or a controller and come back when you touch the screen.
 - **Menus with buttons:** an on-screen pointer, moved with the stick or d-pad, plus shortcuts for Pause, Continue and Quit.
@@ -106,7 +106,7 @@ No PC tools are needed: the port prepares the game files by itself on the first 
 
 1. **Extract the IPA.** It is a ZIP file: rename it to `.zip` if needed and extract it. Inside, open `Payload/mushihime1AC.app/`.
 2. **Copy the game data.** Copy the whole contents of `mushihime1AC.app/` to `ux0:data/mushihimesama/app/` on your Vita (for example with VitaShell over USB or FTP).
-3. **Install the VPK.** Install `Mushihimesama_1.11.vpk` with VitaShell.
+3. **Install the VPK.** Install `Mushihimesama_1.12.vpk` with VitaShell.
 4. **Launch** Mushihimesama from the LiveArea. On the first launch the port converts the game executable into `game.bin`. This takes a few seconds and only happens once.
 
 The final layout on your memory card should be:
@@ -129,7 +129,7 @@ If something goes wrong, the error is shown on screen and saved in `ux0:data/mus
 
 <img width="960" height="544" alt="shot_002" src="https://github.com/user-attachments/assets/b9db8d41-76e4-4b94-ae46-305dac81f5f5" />
 
-Install `Mushihimesama_1.11.vpk` over your current version with VitaShell. Do not uninstall the old one first: your save, game files, settings and highscores are kept. From 1.0, `controls.txt` is converted to `options.txt` automatically on the first launch.
+Install `Mushihimesama_1.12.vpk` over your current version with VitaShell. Do not uninstall the old one first: your save, game files, settings and highscores are kept. From 1.0, `controls.txt` is converted to `options.txt` automatically on the first launch.
 
 The highscores of 1.0 are not lost (they stay in your save and come back if you reinstall 1.0), but they are not shown from 1.01 on: the original game did not record the difficulty or ship type of each score, so the new tables start empty.
 
@@ -225,7 +225,7 @@ Mushihimesama for iOS is an ARMv7 program written in Objective-C, using OpenGL E
 - **LiveArea manual:** written for this port with information from [shmups.wiki](https://shmups.wiki/library/Mushihimesama) and the [Steam community guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3210851427).
 - **VitaSDK** and the Vita homebrew community.
 - **vitaGL** by Rinnegatamante.
-- **kubridge** by TheFloW.
+- **kubridge 0.3.1 Hotfix** by bythos14.
 - **stb_image, stb_truetype and stb_image_write** by Sean Barrett (public domain / MIT).
 - **dr_mp3** by David Reid, based on minimp3 by lieff (public domain / MIT-0).
 - The arranged soundtracks are not included; they belong to CAVE and their composers and arrangers.

@@ -28,7 +28,7 @@ int ov_unlock_all(void) { return g_unlock_start; }
 // TEST BUILDS: test_infinite_lives=off|on|boss1|boss2 in options.txt (as Futari's bar2 / bar3): on = never lose a life;
 // boss1 = until the stage 5 boss appears; boss2 = until the True Last Boss appears (then lives count again, so a
 // Game Over can be tested there). Default on in test builds. Read at start.
-static int g_tlives = TEST_BUILD ? 1 : 0;   // (release: always off, the key is neither read nor written)
+static int g_tlives = TEST_BUILD ? 3 : 0;   // 1.12 test1: boss2 by default   // (release: always off, the key is neither read nor written)
  static const char *const g_tl_name[4] = {"off", "on", "boss1", "boss2"};
 int ov_test_lives(void) { return g_tlives; }
 // TATE: the Vita's own left stick and d-pad are turned with the screen (1.11). SELECT + triangle switches it off for

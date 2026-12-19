@@ -304,7 +304,7 @@ static int g_run_type = -1, g_in_run;
 void rec_run_start(int started) {
   char pad_ship(void);
   g_in_run = started;
-  if (started) { g_run_type = menu_type(); }
+  if (started) { g_run_type = menu_type(); extern void rec_credits_reset(void); rec_credits_reset(); }
   void rec_track_reset(void); if (started) rec_track_reset();
   dslogv("records: run %s - shot type from the menu %d (%s)%s", started ? "started" : "ended", menu_type(),
         menu_type() == 0 ? "M" : menu_type() == 1 ? "W" : menu_type() == 2 ? "S" : "?", started ? "" : "");
@@ -437,6 +437,11 @@ IMPL static int sls_w(id self, SEL c, int slot, uint32_t *rec) {
   int res = ((IMPL int (*)(id, SEL, int, uint32_t *))g_sls_orig)(self, c, slot, rec);   // the game's own table too
   if (!r || !rec) { dslog("[warning] records: record of slot %d not kept (difficulty %d, shot type %d)", slot, d, t); return res; }
   char sn[48]; slot_name(slot, sn, sizeof sn);
+  // 1.12 (user, as Black Label): a record is the first credit only (ALL = 1CC). The game offers it right after that
+  // credit's last life (game+0x4289e, same call chain as death_c); later credits and an ALL after a continue are not kept.
+  { extern int rec_after_continue(void);
+    if (rec_after_continue()) { dslog("records: %s, %s, %s: %llu after a continue, not saved (only the first credit counts)",
+                                      g_dname[d], sn, g_tname[t], (unsigned long long)rec_score(rec)); return res; } }
   uint64_t ns = rec_score(rec), os = rec_score(r->w);
   if (ns <= os) { dslog("records: %s, %s, %s: %llu is not above %llu, not saved", g_dname[d], sn, g_tname[t], (unsigned long long)ns, (unsigned long long)os); return res; }
   int info = end_info((int)rec[2]);
@@ -560,17 +565,44 @@ __asm__(".arm\n .align 2\n .global b2m_thunk\n b2m_thunk:\n"
   ".ltorg\n .thumb\n");
 void b2m_thunk(void);
 // On a death the player code calls 0x42fe8 at 0x427f2 ("lives - 1; return lives > 0"); with 0 it goes to Continue /
-// Game Over. Infinite lives replace that call by "movs r0, #1; nop": the lives stay and the game goes on. The other
-// caller (0x34986, the lives counted down after the ALL) is not touched. flush = 1 once the game is running.
-static int lives_set(int infinite, int flush) {
-  static const uint8_t bl_dec[4] = {0x00, 0xf0, 0xf9, 0xfb}, keep[4] = {0x01, 0x20, 0x00, 0xbf};
-  uint8_t *q = (uint8_t *)(g_base + 0x427f2 - g_vmbase);
-  if (memcmp(q, bl_dec, 4) && memcmp(q, keep, 4)) { dslog("[warning] test: unexpected code at game+0x427f2, infinite lives left as they are"); return 0; }
-  memcpy(q, infinite ? keep : bl_dec, 4);
-  if (flush) kuKernelFlushCaches(q, 4);
-  return 1;
+// Game Over. 1.12: "mov r0, r6; bl 0x42fe8; tst.w r0, #0xff; bne 0x428c2" (0x427f0..0x427fb, r6 = the player's score
+// object) jumps to death_thunk, which calls death_c: the same "lives - 1", plus (records, first credit only) the count
+// of the credits that ended in this run. Infinite lives (test builds) are a flag here now (they patched 0x427f2 up to
+// 1.11). The other caller (0x34986, the lives counted down after the ALL) is not touched.
+static volatile int g_inf_lives;
+static int g_credits_ended; static uint64_t g_credit_end_us;
+uint32_t g_death_ret[2];   // 0x427fc (lives left 0: Continue / Game Over), 0x428c2 (lives left)
+int death_c(uint8_t *so) {
+  if (g_inf_lives) return 1;
+  int32_t l = *(volatile int32_t *)(so + 8) - 1; *(volatile int32_t *)(so + 8) = l;
+  if (l > 0) return 1;
+  g_credits_ended++; g_credit_end_us = sceKernelGetProcessTimeWide();
+  dslog("records: credit %d ended (score %u)%s", g_credits_ended, *(volatile uint32_t *)(so + 0x24),
+        g_credits_ended == 1 ? " - the records keep this credit" : " - after a continue: not a record");
+  return 0;
+}
+__asm__(".arm\n .align 2\n .global death_thunk\n death_thunk:\n"
+  "  push {r4, lr}\n  mov r4, sp\n  bic sp, sp, #7\n  mov r0, r6\n  bl death_c\n  mov sp, r4\n  pop {r4, lr}\n"
+  "  ldr r1, =g_death_ret\n  tst r0, #0xff\n  ldrne r1, [r1, #4]\n  ldreq r1, [r1]\n  bx r1\n"
+  ".ltorg\n .thumb\n");
+void death_thunk(void);
+static int lives_set(int infinite, int flush) { (void)flush; g_inf_lives = infinite; return 1; }
+void rec_credits_reset(void) { g_credits_ended = 0; }
+int rec_after_continue(void) {
+  if (!g_credits_ended) return 0;
+  return !(g_credits_ended == 1 && sceKernelGetProcessTimeWide() - g_credit_end_us < 1000000);
+}
+static void death_patch(void) {
+  static const uint8_t orig[12] = {0x30, 0x46, 0x00, 0xf0, 0xf9, 0xfb, 0x10, 0xf0, 0xff, 0x0f, 0x62, 0xd1};
+  uint8_t *q = (uint8_t *)(g_base + 0x427f0 - g_vmbase);
+  if (memcmp(q, orig, sizeof orig)) { dslog("[warning] records: unexpected code at game+0x427f0, continues are not told apart (records keep the old rule)"); return; }
+  g_death_ret[0] = (uint32_t)(g_base + 0x427fc - g_vmbase) | 1; g_death_ret[1] = (uint32_t)(g_base + 0x428c2 - g_vmbase) | 1;
+  static const uint8_t jm[8] = {0xdf, 0xf8, 0x04, 0xf0, 0x00, 0xbf, 0x00, 0xbf};   // ldr.w pc, [pc, #4]; nop; nop
+  uint32_t t = (uint32_t)(uintptr_t)death_thunk; memcpy(q, jm, 8); memcpy(q + 8, &t, 4);
+  dslog("records: only the first credit of a run is kept (game+0x427f0)");
 }
 void bugfix_patch_code(void) {   // called by pad_patch_code, before the loader flushes the caches
+  death_patch();
   static const uint8_t orig[18] = {0x41,0xf2,0xa6,0x42,0xc0,0xf2,0x09,0x02,0x7a,0x44,0x02,0xeb,0xce,0x00,0x52,0xf8,0x3e,0x10};
   uint8_t *p = (uint8_t *)(g_base + 0x79b5e - g_vmbase);
   if (memcmp(p, orig, sizeof orig)) { dslog("[warning] game bug guard: unexpected code at game+0x79b5e, stage 2 boss fix not installed"); return; }

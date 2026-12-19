@@ -67,10 +67,8 @@ void gfx_skip_remap(float *x, float *y) {
 }   // playfield inside the 480x320 composed screen
 #define TEXNAMES 512
 static char g_tex_file[TEXNAMES][16]; static uint16_t g_tex_w[TEXNAMES], g_tex_h[TEXNAMES];   // texture -> source data*.bin
-static int g_draw_dump_quads;
 extern int ui_touch_mode(void);
 static int ui_touch_mode_c(void) { return ui_touch_mode(); }
-int g_draw_dump;   // diagnostics: 2 = requested, 1 = dumping this frame
 static GLenum g_mm = GL_MODELVIEW; static float g_col[4] = {1, 1, 1, 1}; static GLenum g_bs = GL_ONE, g_bd = GL_ZERO;
 int g_gfx_active;
 static void apply_vp_sc(void);
@@ -731,8 +729,6 @@ void gfx_present(void) {
   vglSwapBuffers(GL_FALSE); gl_leave();
   uint64_t p2 = sceKernelGetProcessTimeWide();
   g_t_compose += p1 - p0; g_t_swap += p2 - p1;
-  if (g_draw_dump == 1) { g_draw_dump = 0; g_draw_dump_quads = 0; dslogv("draw: end of dump"); }
-  else if (g_draw_dump == 2) { g_draw_dump = 1; dslogv("draw: dumping one frame"); }
   g_frames++;
   uint32_t now = sceKernelGetProcessTimeLow();
   if (!g_t0) g_t0 = now;
@@ -854,7 +850,7 @@ static void w_glDeleteTextures(GLsizei a, const GLuint *b) {
 }
 WV(glDisable, (GLenum a), (a))
 WV(glDisableClientState, (GLenum a), (a))
-// ---- dump of one frame's draw calls (diagnostics: SELECT+TRIANGLE, verbose builds) to locate touch buttons and frame pieces ----
+// ---- vertex reader (used by the touch-control skipping below) ----
 
 static float vget(const struct VP *v, int i, int k) {
   const uint8_t *b = (const uint8_t *)v->p; int st = v->st ? v->st : v->sz * (v->ty == GL_FLOAT ? 4 : v->ty == GL_SHORT ? 2 : 1);
@@ -867,37 +863,6 @@ static float vget(const struct VP *v, int i, int k) {
 static void w_glDrawArrays(GLenum a, GLint b, GLsizei c) {
   gl_enter();
   if (fb_skip("glDrawArrays")) { gl_leave(); return; }
-  if (g_draw_dump == 1 && g_vp_[0].p) {
-    float x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, u0 = 1e9, v0 = 1e9, u1 = -1e9, v1 = -1e9;
-    for (int i = b; i < b + c && i < b + 4096; i++) {
-      float x = vget(&g_vp_[0], i, 0), y = vget(&g_vp_[0], i, 1);
-      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-      if (g_vp_[2].p) { float u = vget(&g_vp_[2], i, 0), v = vget(&g_vp_[2], i, 1); if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; }
-    }
-    uint32_t tx = ts_get()->tex;
-    dslogv("draw: mode=%u n=%d tex=%u (%s %ux%u) fb=%u xy=(%.0f,%.0f)-(%.0f,%.0f) uv=(%.3f,%.3f)-(%.3f,%.3f)",
-          a, c, tx, tx < TEXNAMES ? g_tex_file[tx] : "?", tx < TEXNAMES ? g_tex_w[tx] : 0, tx < TEXNAMES ? g_tex_h[tx] : 0,
-          g_cur_fb, x0, y0, x1, y1, u0, v0, u1, v1);
-    // each piece (quad) separately, to rebuild illustrations made of several pieces
-    int step = a == GL_TRIANGLES ? 6 : 4;
-    if ((a == GL_TRIANGLES && c % 6 == 0) || (a == GL_TRIANGLE_STRIP && c == 4)) {
-      static int nq; if (g_draw_dump_quads == 0) nq = 0;
-      for (int q = b; q + step <= b + c && nq < 4000; q += step, nq++) {
-        float qx0 = 1e9, qy0 = 1e9, qx1 = -1e9, qy1 = -1e9, qu0 = 1e9, qv0 = 1e9, qu1 = -1e9, qv1 = -1e9;
-        for (int i = q; i < q + step; i++) {
-          float x = vget(&g_vp_[0], i, 0), y = vget(&g_vp_[0], i, 1);
-          if (x < qx0) qx0 = x; if (x > qx1) qx1 = x; if (y < qy0) qy0 = y; if (y > qy1) qy1 = y;
-          if (g_vp_[2].p) { float u = vget(&g_vp_[2], i, 0), v = vget(&g_vp_[2], i, 1); if (u < qu0) qu0 = u; if (u > qu1) qu1 = u; if (v < qv0) qv0 = v; if (v > qv1) qv1 = v; }
-        }
-        // orientation: u of the first and second vertex (to detect rotated or mirrored pieces)
-        float ua = g_vp_[2].p ? vget(&g_vp_[2], q, 0) : 0, va = g_vp_[2].p ? vget(&g_vp_[2], q, 1) : 0;
-        float xa = vget(&g_vp_[0], q, 0), ya = vget(&g_vp_[0], q, 1);
-        dslogv("  pieza tex=%u xy=(%.1f,%.1f)-(%.1f,%.1f) uv=(%.4f,%.4f)-(%.4f,%.4f) v0=(%.1f,%.1f|%.4f,%.4f)",
-              tx, qx0, qy0, qx1, qy1, qu0, qv0, qu1, qv1, xa, ya, ua, va);
-      }
-      g_draw_dump_quads = 1;
-    }
-  }
   // On-screen touch controls: the game composes the 480x320 screen in its own FBO
   // (fbB): 1) the 4:3 playfield, a quad (27,0)-(453,320); 2) side frame pieces; 3) touch buttons
   // (POWER UP/LOCK 64x64 at (315,255), and a group with II pause, LASER, LEFT/RIGHT SHOT); 4) a full-screen
