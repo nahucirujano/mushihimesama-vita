@@ -328,12 +328,31 @@ static void recs_load(void) {
   memset(&g_recs, 0, sizeof g_recs);
   SceUID fd = sceIoOpen(REC_FILE, SCE_O_RDONLY, 0);
   int r = fd >= 0 ? sceIoRead(fd, &g_recs, sizeof g_recs) : fd; if (fd >= 0) sceIoClose(fd);
-  if (memcmp(g_recs.magic, "MREC", 4) || g_recs.version != 1 || r != (int)sizeof g_recs) {
-    memset(&g_recs, 0, sizeof g_recs); memcpy(g_recs.magic, "MREC", 4); g_recs.version = 1;
+  if (memcmp(g_recs.magic, "MREC", 4) || (g_recs.version != 1 && g_recs.version != 2) || r != (int)sizeof g_recs) {
+    memset(&g_recs, 0, sizeof g_recs); memcpy(g_recs.magic, "MREC", 4); g_recs.version = 2;
     dslog("records: %s %s - starting with no records", REC_FILE, fd < 0 ? "not found" : "not valid");
   } else {
     int n = 0; for (int d = 0; d < NDIFF; d++) for (int s = 0; s < NSLOT; s++) for (int t = 0; t < NTYPE; t++) if (g_recs.r[d][s][t].w[0] | g_recs.r[d][s][t].w[1]) n++;
     dslog("records: %s loaded, %d records", REC_FILE, n);
+    // 1.12: only the first credit counts. Word 6 of the game's record is the continues of that run (score object +0x28,
+    // +1 per continue, at most 9: game+0x42e50 / 0x42e80). Version 1 files (1.01-1.11) may hold records made with
+    // continues: they are removed once, and the file becomes version 2.
+    if (g_recs.version == 1) {
+      static const char *const mn[3] = {"Original", "Maniac", "Ultra"}; static const char *const tn[3] = {"M", "W", "S"};
+      static const char *const dn[4] = {"Novice", "Normal", "Hard", "Hell"};
+      int del = 0;
+      for (int d = 0; d < NDIFF; d++) for (int s = 1; s <= 18; s++) for (int t = 0; t < NTYPE; t++) {
+        Rec *q = &g_recs.r[d][s][t];
+        if (!(q->w[0] | q->w[1]) || !q->w[6]) continue;
+        int k = (s - 1) % 6;
+        dslog("records: removed (made with %u continues): %s, %s %s%s%s, %s-Power: %llu", (unsigned)q->w[6], dn[d], mn[(s - 1) / 6],
+              k == 5 ? "All Stages" : "Score Attack stage ", k == 5 ? "" : (const char *[]){"1", "2", "3", "4", "5"}[k], "", tn[t],
+              (unsigned long long)((uint64_t)q->w[0] | ((uint64_t)q->w[1] << 32)));
+        memset(q, 0, sizeof *q); g_recs.info[d][s][t] = 0; del++;
+      }
+      g_recs.version = 2; recs_save();
+      dslog("records: update to 1.12 - %d record%s made with continues removed (only the first credit counts)", del, del == 1 ? "" : "s");
+    }
   }
 }
 static Rec *rec_for(id sd, int slot, int *pd, int *pt) {

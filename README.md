@@ -131,6 +131,8 @@ If something goes wrong, the error is shown on screen and saved in `ux0:data/mus
 
 Install `Mushihimesama_1.12.vpk` over your current version with VitaShell. Do not uninstall the old one first: your save, game files, settings and highscores are kept. From 1.0, `controls.txt` is converted to `options.txt` automatically on the first launch.
 
+From 1.12, highscores count only the first credit. On the first launch of 1.12, the highscores made with continues in earlier versions are removed (only once); the rest are kept. To keep them anyway, copy `records.dat` before updating.
+
 The highscores of 1.0 are not lost (they stay in your save and come back if you reinstall 1.0), but they are not shown from 1.01 on: the original game did not record the difficulty or ship type of each score, so the new tables start empty.
 
 ## Stage Music (Optional)
